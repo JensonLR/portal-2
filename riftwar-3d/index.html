@@ -631,8 +631,9 @@ if(new URLSearchParams(location.search).get('test')==='1'){
  };
 }
 $('start').onclick=()=>{const button=$('start');button.disabled=true;try{initAudio();reset();applySettings();started=true;ended=false;clock.getDelta();$('overlay').style.display='none';button.textContent='FIGHT AGAIN';if(innerWidth>700)renderer.domElement.requestPointerLock?.();toast('THE BREACH BEGINS')}catch(err){started=false;console.error('RIFTWAR failed to start',err);$('overlay').style.display='flex';$('eyebrow').textContent='THE RIFT IS UNSTABLE';$('panel').querySelector('h1').textContent='COULD NOT START';$('story').textContent='The battle could not initialise. Refresh the page and try again. If this continues, report the browser console error.';button.textContent='TRY AGAIN'}finally{button.disabled=false}};
-function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.035);if(started&&!ended&&!paused){update(dt);updatePortalVisuals(gameTime);render(dt)}else{updatePortalVisuals(performance.now()*.001);camera.position.set(-78,52,70);camera.lookAt(0,0,0);renderer.render(scene,camera)}}
+function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.035);if(started&&!ended){if(!paused){update(dt);updatePortalVisuals(gameTime)}render(dt)}else{updatePortalVisuals(performance.now()*.001);camera.position.set(-78,52,70);camera.lookAt(0,0,0);renderer.render(scene,camera)}}
 frame();
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&started&&!ended&&!paused)pauseGame()});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);applySettings();lookPad.style.display=innerWidth<=700?'block':'none'});
 </script>
 </body>
