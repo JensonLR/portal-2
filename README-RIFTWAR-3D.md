@@ -54,6 +54,6 @@ The character models are from KayKit Character Pack: Adventures 1.0 and KayKit C
 
 ## Current status
 
-This remains an early playable vertical slice rather than a finished production game. The latest character pass replaces the seven-bone placeholder rigs with full humanoid rigs, role-specific animation selection, directional locomotion, spell/attack layering, dodge and hit/death reactions, contact shadows and world-space foot-plant regression checks. Automated desktop and mobile browser tests cover the rigged and procedural movement paths.
+This remains an early playable vertical slice rather than a finished production game. The latest character pass replaces the seven-bone placeholder rigs with full humanoid rigs, role-specific animation selection, directional locomotion, spell/attack layering, dodge and hit/death reactions, contact shadows and world-space foot-plant regression checks. Automated desktop and mobile browser tests cover rigged and procedural foot planting, live AI gait, directional movement and role-specific combat animation playback.
 
 Further work remains on bespoke hero/enemy art, deeper combat design, more intelligent squad behaviour, collision and traversal edge cases, map variety, audio design, mobile profiling and repeated visual playtesting.
