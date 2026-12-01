@@ -166,6 +166,8 @@ jobs:
 
             const debugReady = await desktop.evaluate(() => !!window.__RIFTWAR_TEST__);
             if (!debugReady) throw new Error('Locomotion test hooks did not initialise');
+            const collision = await desktop.evaluate(() => window.__RIFTWAR_TEST__.collisionProbe());
+            if (collision.distance + 0.001 < collision.minimum) throw new Error('Actor collision resolver allowed overlap with ' + collision.type + ': ' + JSON.stringify(collision));
             for (const selector of ['#matchTimer', '#castStatus', '#pulseStatus', '#blinkStatus', '#wardStatus']) {
               if (await desktop.locator(selector).count() !== 1) throw new Error('Missing battle HUD element: ' + selector);
             }
