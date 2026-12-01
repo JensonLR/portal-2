@@ -172,7 +172,7 @@ jobs:
             if (collision.distance + 0.001 < collision.minimum) throw new Error('Actor collision resolver allowed overlap with ' + collision.type + ': ' + JSON.stringify(collision));
             const projectileBlocker = await desktop.evaluate(() => window.__RIFTWAR_TEST__.projectileCollisionProbe());
             if (!['tree', 'rock'].includes(projectileBlocker)) throw new Error('Projectile scenery collision did not detect an obstacle: ' + projectileBlocker);
-            for (const selector of ['#matchTimer', '#castStatus', '#pulseStatus', '#blinkStatus', '#wardStatus']) {
+            for (const selector of ['#matchTimer', '#castStatus', '#pulseStatus', '#blinkStatus', '#wardStatus', '#anchorOwner0', '#anchorOwner1', '#anchorOwner2']) {
               if (await desktop.locator(selector).count() !== 1) throw new Error('Missing battle HUD element: ' + selector);
             }
             await desktop.locator('#pauseButton').click();
