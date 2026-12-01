@@ -53,7 +53,7 @@ The model's skeleton is inspected at load time. Bone references for the arms, to
 - Capturing an anchor triggers an interaction animation on the nearest living unit.
 - Cheer and interaction clips are available to the game state and covered by animation-trigger regression tests.
 - AI gait is driven by actual displacement during the current frame. Ranged units that hold position or fire from range must return to idle rather than playing a walk cycle while stationary.
-- Character meshes cast shadows and retain a soft contact shadow to make ground contact readable.
+- The player mesh casts a dynamic shadow. Every actor retains a soft contact shadow; NPC mesh shadow casting is disabled to reduce mobile GPU cost.
 
 ## Regression gates
 
