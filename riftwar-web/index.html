@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#10131a">
+<title>RIFTWAR — The Fractured Realms</title>
+<style>
+:root{color-scheme:dark;--ink:#e9e2d4;--muted:#9a9a9e;--gold:#d8b36a;--blue:#66c9ed;--red:#e87970}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10131a;color:var(--ink);font-family:Georgia,'Times New Roman',serif}body{touch-action:none}#game{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(10px,2vw,22px);text-shadow:0 2px 8px #000}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.brand{font-size:clamp(17px,2.4vw,27px);letter-spacing:.22em;font-weight:bold;color:#ead7ad}.brand small{display:block;font:10px Arial,sans-serif;letter-spacing:.28em;color:#a7a29a;margin-top:4px}.objective{background:#10131acc;border:1px solid #d8b36a55;padding:9px 13px;min-width:190px;text-align:center}.objective strong{display:block;font:11px Arial,sans-serif;letter-spacing:.18em;color:var(--gold)}.objective span{font:12px Arial,sans-serif;color:#ddd}.score{font: bold 18px Arial,sans-serif;letter-spacing:.12em}.score b{color:var(--blue)}.score i{color:var(--red);font-style:normal}
+.bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}.panel{background:#10131add;border:1px solid #d8b36a44;padding:10px 13px;min-width:210px}.panel .label{font:10px Arial,sans-serif;letter-spacing:.2em;color:#bdb5a5}.bar{height:7px;background:#393a3d;margin-top:6px;overflow:hidden}.bar>i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#c7a45d,#f1d69a);transition:width .15s}.mana .bar>i{background:linear-gradient(90deg,#328eb5,#8ee3f6)}.help{font:11px Arial,sans-serif;line-height:1.6;color:#c7c0b4;text-align:center;background:#10131aaa;padding:8px 12px;border:1px solid #ffffff20}.help b{color:#f0d69e}
+#toast{position:fixed;left:50%;top:22%;transform:translate(-50%,-10px);opacity:0;transition:.25s;background:#10131aee;border:1px solid #d8b36a88;padding:11px 18px;color:#f3dfb3;font:12px Arial,sans-serif;letter-spacing:.12em;text-align:center;pointer-events:none}#toast.show{opacity:1;transform:translate(-50%,0)}
+#overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#202734eF,#080a0feF);padding:22px;z-index:5}#card{width:min(590px,100%);border:1px solid #c6a45d88;background:linear-gradient(145deg,#1b202b,#10131a);padding:clamp(22px,5vw,42px);box-shadow:0 24px 90px #000b;text-align:center}#eyebrow{font:10px Arial,sans-serif;letter-spacing:.35em;color:var(--gold)}h1{font-size:clamp(36px,8vw,64px);line-height:.95;letter-spacing:.08em;margin:14px 0 8px;color:#f0e2c6}#subtitle{font:11px Arial,sans-serif;letter-spacing:.28em;color:#a9b3c1}#story{font-size:16px;line-height:1.55;color:#c9c3b8;margin:24px auto;max-width:440px}.rule{display:flex;gap:10px;text-align:left;margin:10px 0;font:12px Arial,sans-serif;color:#c4c2bd}.rule b{color:var(--gold);min-width:86px}button{font:12px Arial,sans-serif;letter-spacing:.16em;color:#17191d;background:linear-gradient(135deg,#e5c987,#b9914b);border:0;padding:14px 26px;cursor:pointer;margin-top:16px}button:active{transform:scale(.98)}#endnote{font:11px Arial,sans-serif;color:#96979c;margin-top:15px}
+#mobile{position:fixed;inset:auto 0 15px 0;display:none;justify-content:space-between;align-items:flex-end;padding:0 18px;pointer-events:none;z-index:2}.stick{width:112px;height:112px;border-radius:50%;border:1px solid #ffffff45;background:#10131a88;position:relative;pointer-events:auto;touch-action:none}.nub{position:absolute;width:42px;height:42px;left:34px;top:34px;border-radius:50%;background:#d8b36a99;border:1px solid #f3d99d}.actions{display:grid;grid-template-columns:repeat(2,58px);gap:8px;pointer-events:auto}.actions button{margin:0;width:58px;height:48px;padding:0;background:#172332dd;color:#e9d9b7;border:1px solid #8bbad0;letter-spacing:0;font-size:10px}
+@media(max-width:700px){.help{display:none}.objective{min-width:0;padding:7px}.panel{min-width:140px;padding:8px}.brand small{font-size:8px}.score{font-size:15px}#mobile{display:flex}.bottom{align-items:flex-end}.panel.right{display:none}}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="RIFTWAR game battlefield"></canvas>
+<div id="hud">
+ <div class="top"><div class="brand">RIFTWAR<small>THE FRACTURED REALMS</small></div><div class="objective"><strong id="phase">THE BREACH</strong><span id="mission">Capture the three Rift Anchors</span></div><div class="score"><b id="blueScore">0</b> <span style="color:#888">/</span> <i id="redScore">0</i></div></div>
+ <div class="bottom"><div class="panel"><div class="label">VITALITY <span id="hpText">100 / 100</span></div><div class="bar"><i id="hp"></i></div><div class="label mana" style="margin-top:10px">ARCANE RESERVE <span id="manaText">100 / 100</span></div><div class="bar"><i id="mana"></i></div></div><div class="help"><b>WASD</b> move · <b>MOUSE</b> aim / cast · <b>RIGHT CLICK</b> place rift<br><b>SPACE</b> blink · <b>SHIFT</b> ward · Capture anchors, then break the enemy Sanctum</div><div class="panel right"><div class="label">RIFT LINK</div><div id="riftText" style="font:12px Arial,sans-serif;margin-top:5px;color:#a8d9eb">UNBOUND · RIGHT CLICK TWO SIGILS</div></div></div>
+</div>
+<div id="toast"></div>
+<div id="mobile"><div class="stick" id="stick"><div class="nub" id="nub"></div></div><div class="actions"><button id="castBtn">CAST</button><button id="riftBtn">RIFT</button><button id="blinkBtn">BLINK</button><button id="wardBtn">WARD</button></div></div>
+<div id="overlay"><div id="card"><div id="eyebrow">A REALM DIVIDED CANNOT STAND</div><h1>RIFTWAR</h1><div id="subtitle">THE FRACTURED REALMS</div><p id="story">The Arcanum holds the old kingdom. The Hollow Court wants it broken. Three ancient anchors bind the battlefield together. Take them, turn the rifts against your enemy and shatter their Sanctum.</p><div class="rule"><b>YOUR ORDER</b><span>Capture the three neutral Rift Anchors to expose the enemy Sanctum.</span></div><div class="rule"><b>THE RIFTS</b><span>Right-click two rune stones to link portals. Walk or fire through one to emerge from the other.</span></div><div class="rule"><b>THE WAR</b><span>Fight alongside your vanguard. Keep your allies alive and push into the enemy stronghold.</span></div><button id="start">ENTER THE FRACTURE</button><div id="endnote">A free browser prototype · Keyboard, mouse and touch controls</div></div></div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+let W=0,H=0,dpr=1,last=0,raf=0,started=false,ended=false,toastTimer=0;
+const world={w:1500,h:920};
+const pads=[{x:750,y:460,owner:0,progress:0,name:'Crown'},{x:485,y:285,owner:0,progress:0,name:'Ash'},{x:1015,y:635,owner:0,progress:0,name:'Thorn'}];
+const player={x:260,y:460,r:14,hp:100,maxHp:100,mana:100,ward:0,blink:0,fire:0,team:1,alive:true};
+let allies=[],foes=[],bolts=[],portals=[],particles=[],camera={x:0,y:0},score={blue:0,red:0},core={blue:260,red:260},time=0;
+const walls=[{x:0,y:0,w:1500,h:24},{x:0,y:896,w:1500,h:24},{x:0,y:0,w:24,h:920},{x:1476,y:0,w:24,h:920},{x:570,y:120,w:90,h:95},{x:840,y:705,w:90,h:95},{x:180,y:650,w:110,h:60},{x:1210,y:210,w:110,h:60}];
+const blueBase={x:130,y:460},redBase={x:1370,y:460};
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.floor(W*dpr);canvas.height=Math.floor(H*dpr);canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),1500)}
+function burst(x,y,color,n=8){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,s=25+Math.random()*100;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.35+Math.random()*.5,max:.85,color})}}
+function spawn(team,x,y,kind='soldier'){let u={x,y,r:kind==='knight'?13:10,hp:kind==='knight'?75:48,max:kind==='knight'?75:48,team,kind,speed:kind==='knight'?54:68,fire:Math.random(),alive:true,hit:0};(team===1?allies:foes).push(u)}
+function reset(){player.x=260;player.y=460;player.hp=100;player.mana=100;player.ward=0;player.blink=0;player.fire=0;allies=[];foes=[];bolts=[];portals=[];particles=[];pads.forEach(p=>{p.owner=0;p.progress=0});score={blue:0,red:0};core={blue:260,red:260};time=0;ended=false;for(let i=0;i<4;i++){spawn(1,210+Math.random()*90,350+i*70,i===0?'knight':'soldier');spawn(2,1290+Math.random()*70,350+i*70,i===0?'knight':'soldier')}}
+let keys={},mouse={x:W/2,y:H/2,down:false},touchMove={x:0,y:0};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase()))e.preventDefault();if(e.key===' '&&started&&!ended)blink()});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+canvas.addEventListener('pointermove',e=>{mouse.x=e.clientX;mouse.y=e.clientY});
+canvas.addEventListener('pointerdown',e=>{if(!started||ended)return;if(e.button===2){placePortal(e.clientX,e.clientY);return}if(e.pointerType==='mouse')mouse.down=true;else{mouse.x=e.clientX;mouse.y=e.clientY;cast()}});
+canvas.addEventListener('pointerup',()=>mouse.down=false);canvas.addEventListener('contextmenu',e=>e.preventDefault());
+function screenToWorld(x,y){return{x:x-W/2+camera.x,y:y-H/2+camera.y}}
+function aim(){return screenToWorld(mouse.x,mouse.y)}
+function nearestPad(p){let best=null,bd=75;for(const q of pads){let d=dist(p,q);if(d<bd){best=q;bd=d}}return best}
+function placePortal(sx,sy){let p=screenToWorld(sx,sy),pad=nearestPad(p);if(!pad){toast('RIFTS CAN ONLY ANCHOR TO RUNESTONES');return}let idx=portals.length%2;portals[idx]={x:pad.x,y:pad.y};if(portals.length<2)portals.push({x:pad.x,y:pad.y});else portals[idx]={x:pad.x,y:pad.y};if(portals.length===2)toast('RIFT LINK ESTABLISHED');$('riftText').textContent=portals.length===2?'LINKED · WALK OR CAST THROUGH':'ONE SIGIL BOUND · PLACE SECOND';}
+function portalTransport(entity){if(portals.length!==2)return;for(let i=0;i<2;i++){let p=portals[i];if(dist(entity,p)<entity.r+13){let q=portals[1-i];let dx=entity.x-p.x,dy=entity.y-p.y;entity.x=q.x+dx;entity.y=q.y+dy;burst(q.x,q.y,i===0?'#63d7f2':'#edb66b',5);return true}}return false}
+function cast(){if(player.fire>0||player.mana<7||!player.alive)return;player.fire=.28;player.mana-=7;let a=aim(),ang=Math.atan2(a.y-player.y,a.x-player.x);bolts.push({x:player.x+Math.cos(ang)*18,y:player.y+Math.sin(ang)*18,vx:Math.cos(ang)*420,vy:Math.sin(ang)*420,team:1,damage:24,life:1.3,r:5});burst(player.x+Math.cos(ang)*18,player.y+Math.sin(ang)*18,'#8ee6ff',3)}
+function blink(){if(player.blink>0||player.mana<22)return;player.mana-=22;player.blink=3;let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+touchMove.x,dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+touchMove.y;if(!dx&&!dy){let a=aim();dx=a.x-player.x;dy=a.y-player.y}let l=Math.hypot(dx,dy)||1;player.x=clamp(player.x+dx/l*135,35,1465);player.y=clamp(player.y+dy/l*135,35,885);burst(player.x,player.y,'#79d8f2',14);portalTransport(player)}
+function ward(){if(player.ward>0||player.mana<18)return;player.mana-=18;player.ward=1.7;toast('WARD RAISED')}
+$('start').onclick=()=>{$('overlay').style.display='none';started=true;reset();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)};
+$('castBtn').onclick=cast;$('riftBtn').onclick=()=>{let a=aim();placePortal(a.x-W/2+camera.x,a.y-H/2+camera.y)};$('blinkBtn').onclick=blink;$('wardBtn').onclick=ward;
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='shift'&&started&&!ended)ward()});
+canvas.addEventListener('click',()=>{});
+let stick=$('stick'),nub=$('nub'),stickId=null;
+stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);moveStick(e)});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)moveStick(e)});
+function moveStick(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),l=Math.hypot(dx,dy),m=Math.min(1,l/38);touchMove={x:l?dx/l*m:0,y:l?dy/l*m:0};nub.style.transform='translate('+touchMove.x*32+'px,'+touchMove.y*32+'px)'}
+function releaseStick(){stickId=null;touchMove={x:0,y:0};nub.style.transform=''}
+stick.addEventListener('pointerup',releaseStick);stick.addEventListener('pointercancel',releaseStick);
+function blocked(x,y,r){for(let w of walls){if(x+r>w.x&&x-r<w.x+w.w&&y+r>w.y&&y-r<w.y+w.h)return true}return false}
+function moveUnit(u,dx,dy,dt){let nx=clamp(u.x+dx,35,1465),ny=clamp(u.y+dy,35,885);if(!blocked(nx,u.y,u.r))u.x=nx;if(!blocked(u.x,ny,u.r))u.y=ny}
+function nearestEnemy(u,list){let best=null,bd=1e9;for(let e of list){if(!e.alive)continue;let d=dist(u,e);if(d<bd){bd=d;best=e}}return best}
+function update(dt){time+=dt;player.fire=Math.max(0,player.fire-dt);player.blink=Math.max(0,player.blink-dt);player.ward=Math.max(0,player.ward-dt);player.mana=clamp(player.mana+dt*5,0,100);
+let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+touchMove.x,dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+touchMove.y,l=Math.hypot(dx,dy);if(l){moveUnit(player,dx/l*205*dt,dy/l*205*dt,dt);portalTransport(player)}if(mouse.down)cast();
+for(let u of [...allies,...foes]){if(!u.alive)continue;u.fire-=dt;u.hit=Math.max(0,u.hit-dt);let enemies=u.team===1?foes:[player,...allies];let target=nearestEnemy(u,enemies.filter(e=>e.alive));let pad=pads.filter(p=>p.owner!==u.team).sort((a,b)=>dist(u,a)-dist(u,b))[0];let dest=target&&dist(u,target)<205?target:pad|| (u.team===1?redBase:blueBase);if(dest){let d=dist(u,dest);if(target&&d<185){if(d>90){moveUnit(u,(dest.x-u.x)/d*u.speed*dt,(dest.y-u.y)/d*u.speed*dt,dt)}else if(u.fire<=0){u.fire=1.1+Math.random()*.3;let a=Math.atan2(dest.y-u.y,dest.x-u.x);bolts.push({x:u.x,y:u.y,vx:Math.cos(a)*250,vy:Math.sin(a)*250,team:u.team,damage:u.kind==='knight'?13:9,life:1.6,r:4})}}else if(d>24){moveUnit(u,(dest.x-u.x)/d*u.speed*dt,(dest.y-u.y)/d*u.speed*dt,dt);portalTransport(u)}}}
+for(let p of pads){let b=0,r=0;for(let u of [player,...allies])if(u.alive&&dist(u,p)<72)b++;for(let u of foes)if(u.alive&&dist(u,p)<72)r++;if(b!==r){p.progress=clamp(p.progress+(b>r?1:-1)*dt*(b?0.23:0.18),-1,1);if(p.progress>=1&&p.owner!==1){p.owner=1;toast(p.name.toUpperCase()+' ANCHOR CLAIMED');}if(p.progress<=-1&&p.owner!==2){p.owner=2;toast(p.name.toUpperCase()+' ANCHOR LOST')}}}
+score.blue=pads.filter(p=>p.owner===1).length;score.red=pads.filter(p=>p.owner===2).length;
+if(score.blue===3){core.red=clamp(core.red-dt*2.5,0,260);if(Math.random()<dt*.3)burst(redBase.x-25,redBase.y,'#ef7770',2)}if(score.red===3){core.blue=clamp(core.blue-dt*2.5,0,260)}
+for(let b of bolts){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;if(portals.length===2&&dist(b,portals[0])<15){b.x=portals[1].x;b.y=portals[1].y;burst(b.x,b.y,'#70d8ef',4)}else if(portals.length===2&&dist(b,portals[1])<15){b.x=portals[0].x;b.y=portals[0].y;burst(b.x,b.y,'#70d8ef',4)}if(blocked(b.x,b.y,b.r))b.life=0;let targets=b.team===1?foes:[player,...allies];for(let t of targets){if(t.alive&&dist(b,t)<b.r+t.r){t.hp-=b.damage;t.hit=.12;b.life=0;burst(t.x,t.y,b.team===1?'#8cddf4':'#ed8a79',5);if(t.hp<=0){t.alive=false;burst(t.x,t.y,'#d4bd8a',12);if(t===player){player.alive=false;setTimeout(()=>{player.alive=true;player.hp=65;player.x=blueBase.x+70;player.y=blueBase.y;toast('THE ARCANUM REFORGES YOU')},1600)}}break}}}
+bolts=bolts.filter(b=>b.life>0&&b.x>0&&b.x<world.w&&b.y>0&&b.y<world.h);
+for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.96;p.vy*=.96;p.life-=dt}particles=particles.filter(p=>p.life>0);
+if(time>8&&Math.floor(time)%13===0&&Math.floor(time-dt)!==Math.floor(time)){spawn(1,blueBase.x+35,blueBase.y+(Math.random()-.5)*90,Math.random()<.22?'knight':'soldier');spawn(2,redBase.x-35,redBase.y+(Math.random()-.5)*90,Math.random()<.22?'knight':'soldier')}
+$('blueScore').textContent=score.blue;$('redScore').textContent=score.red;$('hp').style.width=(player.hp)+'%';$('hpText').textContent=Math.ceil(player.hp)+' / 100';$('mana').style.width=player.mana+'%';$('manaText').textContent=Math.floor(player.mana)+' / 100';
+$('mission').textContent=score.blue===3?'Sanctum exposed · destroy the red heart':score.red===3?'Your Sanctum is exposed · reclaim an anchor': 'Capture the three Rift Anchors';
+if(core.red<=0||core.blue<=0)finish(core.red<=0);
+}
+function finish(win){ended=true;started=false;$('overlay').style.display='flex';$('eyebrow').textContent=win?'THE FRACTURE IS SEALED':'THE HOLLOW COURT PREVAILS';$('card').querySelector('h1').textContent=win?'VICTORY':'DEFEAT';$('subtitle').textContent='THE BATTLE OF THE THREE ANCHORS';$('story').textContent=win?'The Arcanum holds the rifts. The Sanctum stands. For now, the realms are one.':'The anchors have fallen and the Sanctum is broken. The Hollow Court has claimed the fracture.';$('start').textContent='FIGHT AGAIN'}
+function draw(){ctx.clearRect(0,0,W,H);camera.x=clamp(player.x, W/2,world.w-W/2);camera.y=clamp(player.y,H/2,world.h-H/2);ctx.save();ctx.translate(W/2-camera.x,H/2-camera.y);
+ctx.fillStyle='#222a2b';ctx.fillRect(0,0,world.w,world.h);ctx.strokeStyle='#303c39';ctx.lineWidth=1;for(let x=0;x<world.w;x+=48){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,world.h);ctx.stroke()}for(let y=0;y<world.h;y+=48){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(world.w,y);ctx.stroke()}
+ctx.fillStyle='#303b39';ctx.fillRect(24,24,1452,872);
+for(let i=0;i<32;i++){let x=(i*173+71)%1450+25,y=(i*271+133)%850+35;ctx.fillStyle=i%2?'#34413b':'#293733';ctx.beginPath();ctx.arc(x,y,5+(i%4)*2,0,Math.PI*2);ctx.fill()}
+for(let w of walls.slice(4)){ctx.fillStyle='#4c4b46';ctx.fillRect(w.x,w.y,w.w,w.h);ctx.strokeStyle='#817762';ctx.strokeRect(w.x,w.y,w.w,w.h);ctx.fillStyle='#656054';for(let x=w.x+8;x<w.x+w.w-5;x+=22)ctx.fillRect(x,w.y+7,13,5)}
+function base(b,team,hp){ctx.fillStyle=team===1?'#244c5b':'#5a3034';ctx.beginPath();ctx.arc(b.x,b.y,52,0,Math.PI*2);ctx.fill();ctx.strokeStyle=team===1?'#65c9e6':'#e47770';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#b6a37a';ctx.beginPath();ctx.arc(b.x,b.y,22,0,Math.PI*2);ctx.fill();ctx.fillStyle='#1a1a1a';ctx.fillRect(b.x-35,b.y+62,70,5);ctx.fillStyle=team===1?'#6ed0ec':'#ed776f';ctx.fillRect(b.x-35,b.y+62,70*hp/260,5)}
+base(blueBase,1,core.blue);base(redBase,2,core.red);
+for(let p of pads){ctx.fillStyle=p.owner===1?'#245c70':p.owner===2?'#71383b':'#555148';ctx.beginPath();ctx.arc(p.x,p.y,43,0,Math.PI*2);ctx.fill();ctx.strokeStyle=p.owner===1?'#6ad2f0':p.owner===2?'#ec8277':'#b9a778';ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y,35,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#d9c99e';ctx.font='11px Arial';ctx.textAlign='center';ctx.fillText(p.name.toUpperCase(),p.x,p.y+4);ctx.fillStyle='#111';ctx.fillRect(p.x-27,p.y+51,54,4);ctx.fillStyle=p.progress>=0?'#69cce9':'#e77d72';ctx.fillRect(p.x-27,p.y+51,54*Math.abs(p.progress),4)}
+if(portals.length){for(let i=0;i<portals.length;i++){let p=portals[i];ctx.save();ctx.shadowBlur=24;ctx.shadowColor=i===0?'#59d9ff':'#efb46b';ctx.strokeStyle=i===0?'#70dfff':'#f2c17a';ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(p.x,p.y,17,27,0,0,Math.PI*2);ctx.stroke();ctx.fillStyle=i===0?'#4ec5e833':'#e7a34a33';ctx.fill();ctx.restore()}}
+function unit(u){if(!u.alive)return;ctx.save();ctx.translate(u.x,u.y);ctx.fillStyle='#0008';ctx.beginPath();ctx.ellipse(0,9,u.r+4, u.r*.65,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=u.team===1?'#5dbbd4':'#d66f68';ctx.beginPath();ctx.arc(0,0,u.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle=u.hit?'#fff':'#d7c9a7';ctx.lineWidth=2;ctx.stroke();if(u.kind==='knight'){ctx.fillStyle='#d2c39c';ctx.fillRect(-u.r,-u.r-4,u.r*2,5)}ctx.fillStyle='#1b1c20';ctx.fillRect(-u.r,-u.r-9,u.r*2,3);ctx.fillStyle='#c9e6e8';ctx.fillRect(-u.r,-u.r-9,u.r*2*clamp(u.hp/u.max,0,1),3);ctx.restore()}
+allies.forEach(unit);foes.forEach(unit);unit(player);
+for(let b of bolts){ctx.fillStyle=b.team===1?'#8deaff':'#ff9585';ctx.shadowBlur=12;ctx.shadowColor=ctx.fillStyle;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0}
+for(let p of particles){ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,3,3)}ctx.globalAlpha=1;
+ctx.restore();
+}
+function loop(now){if(!started)return;let dt=Math.min((now-last)/1000,.04);last=now;update(dt);draw();raf=requestAnimationFrame(loop)}
+draw();
+})();
+</script>
+</body>
+</html>
