@@ -173,7 +173,7 @@ jobs:
             await desktop.locator('#pauseSettingsButton').click();
             await desktop.locator('#difficultySelect').selectOption('hard');
             let difficultyState = await desktop.evaluate(() => window.__RIFTWAR_TEST__.state());
-            if (difficultyState.settings.difficulty !== 'hard') throw new Error('Hard difficulty did not persist');
+            if (difficultyState.settings.difficulty !== 'hard' || difficultyState.activeDifficulty !== 'normal') throw new Error('Difficulty setting did not persist as a next-match option');
             await desktop.locator('#difficultySelect').selectOption('normal');
             await desktop.locator('#extrasClose').click();
             await desktop.keyboard.press('Escape');
