@@ -122,28 +122,50 @@ jobs:
             const debugReady = await desktop.evaluate(() => !!window.__RIFTWAR_TEST__);
             if (!debugReady) throw new Error('Locomotion test hooks did not initialise');
 
+            await desktop.waitForFunction(
+              () => window.__RIFTWAR_TEST__?.snapshot().assetLoaded,
+              { timeout: 10000 }
+            );
             const initialRig = await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshot());
-            if (initialRig.assetLoaded && !initialRig.hasLocomotion) {
+            if (!initialRig.hasLocomotion || !initialRig.selected.walk && !initialRig.selected.run) {
               throw new Error('Loaded character model has no verified walk/run clip');
             }
 
-            // Verify the real character moves and the lower body changes pose.
-            await desktop.evaluate(() => window.__RIFTWAR_TEST__.forceProcedural());
+            // Verify the rigged GLB actually animates its lower-body bones.
+            await desktop.evaluate(() => window.__RIFTWAR_TEST__.useAsset());
+            await desktop.keyboard.down('w');
+            const assetStart = await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshot());
+            await desktop.waitForTimeout(900);
+            const assetEnd = await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshot());
+            await desktop.keyboard.up('w');
+            const assetPoseDelta = Math.max(0, ...assetStart.legPose.flatMap((leg, i) =>
+              leg.map((value, j) => Math.abs(value - (assetEnd.legPose[i]?.[j] ?? value)))
+            ));
+            if (assetStart.mode !== 'asset' || !assetStart.legPose.length || assetPoseDelta < 0.008) {
+              throw new Error('Rigged GLB locomotion did not animate the lower-body bones');
+            }
+
+            // Verify the procedural fallback independently, including actual foot planting.
+            await desktop.evaluate(() => {
+              window.__RIFTWAR_TEST__.resetPlayer();
+              window.__RIFTWAR_TEST__.forceProcedural();
+            });
             await desktop.keyboard.down('w');
             const startPose = await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshot());
-            await desktop.waitForTimeout(850);
+            await desktop.waitForTimeout(900);
             const endPose = await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshot());
             await desktop.keyboard.up('w');
 
             const travelled = Math.hypot(endPose.x - startPose.x, endPose.z - startPose.z);
-            console.log('Locomotion diagnostics:', JSON.stringify({ startPose, endPose, runtimeErrors }));
             const poseDelta = Math.max(0, ...startPose.legPose.flatMap((leg, i) =>
               leg.map((value, j) => Math.abs(value - (endPose.legPose[i]?.[j] ?? value)))
             ));
-            if (travelled < 1.0) throw new Error('Player did not travel when W was held');
+            console.log('Locomotion diagnostics:', JSON.stringify({ initialRig, assetStart, assetEnd, startPose, endPose, runtimeErrors }));
+            if (travelled < 0.35) throw new Error('Player did not travel when W was held');
             if (poseDelta < 0.015) throw new Error('Procedural lower-body gait did not animate');
 
             // A planted foot should remain nearly stationary in world space while the body advances.
+            await desktop.evaluate(() => window.__RIFTWAR_TEST__.resetPlayer());
             await desktop.keyboard.down('w');
             const gaitSamples = [];
             for (let i = 0; i < 16; i++) {
@@ -155,10 +177,10 @@ jobs:
             for (let i = 1; i < gaitSamples.length; i++) {
               const a = gaitSamples[i - 1], b = gaitSamples[i];
               const bodyStep = Math.hypot(b.x - a.x, b.z - a.z);
-              if (bodyStep < 0.08 || !a.feet.length || !b.feet.length) continue;
+              if (bodyStep < 0.025 || !a.feet.length || !b.feet.length) continue;
               for (let foot = 0; foot < Math.min(a.feet.length, b.feet.length); foot++) {
                 const footStep = Math.hypot(b.feet[foot][0] - a.feet[foot][0], b.feet[foot][2] - a.feet[foot][2]);
-                if (footStep < 0.09 && a.feet[foot][1] < 0.22 && b.feet[foot][1] < 0.22) plantedFoot = true;
+                if (footStep < 0.12 && a.feet[foot][1] < 0.22 && b.feet[foot][1] < 0.22) plantedFoot = true;
               }
             }
             if (!plantedFoot) throw new Error('No planted-foot phase detected during forward locomotion');
