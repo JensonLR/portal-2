@@ -4,19 +4,25 @@ A free, browser-first 3D fantasy warfare game prototype. The active direction is
 
 ## Play
 
-**Live browser build:** https://riftwar-3d.onrender.com
+**Deployment URL:** https://riftwar-3d.onrender.com
 
 ## Current playable slice
 
 - Third-person 3D battlefield with a dark, moonlit fantasy palette
-- Animated Kenney Mini Dungeon human and orc characters, with procedural fallback actors
+- Full-rig KayKit fantasy characters: Arcanum Mage, Knight and Rogue; Hollow Court Skeleton Warrior and Skeleton Rogue
+- Role-specific animation sets with 75+ clips per character rig
+- Forward walk/run, backward walking and left/right strafing selected from actual local movement direction
+- Upper-body additive spellcasting, melee, ranged attacks and hit reactions layered over locomotion
+- Directional dodge animations for blink, plus jump, block, death, cheer and objective-interaction clips
+- World-space foot-bone regression checks for planted-foot contact while the rigged character moves
+- Procedural two-bone IK fallback with independent feet and a soft contact shadow, retained if an external model fails
 - Kenney Nature Kit trees and Castle Kit siege trebuchets, with original procedural scenery and effects
 - Hand-generated ground texture, fog, drifting motes, faction pennants and torchlit keeps
 - Three-point capture and Sanctum siege win condition
-- Allied and enemy vanguard AI with ranged combat
+- Allied and enemy vanguard AI with melee and ranged combat, objective assignments and ranged spacing
 - Arc-bolt casting, rift pulse, blink and Aegis ward
 - Two linked, view-rendered rift gates with actor and projectile traversal
-- Procedural combat audio, hit flash and camera impact feedback
+- Procedural combat audio, footstep audio, hit flash and camera impact feedback
 - Desktop keyboard/mouse and mobile touch controls
 - No Portal 2 proprietary game assets or Valve C++ source are bundled
 
@@ -28,11 +34,12 @@ A free, browser-first 3D fantasy warfare game prototype. The active direction is
 
 ## Run locally
 
-Open `riftwar-3d/index.html` through a local static web server. The page imports Three.js and its GLTF loader modules from jsDelivr and loads CC0 GLB models from the public asset mirror, so an internet connection is required. No bundler or build step is currently required.
+Open `riftwar-3d/index.html` through a local static web server. The page imports Three.js and its GLTF loader modules from jsDelivr, loads KayKit character GLBs from the official KayKit repositories and loads Kenney scenery GLBs from the public asset mirror. An internet connection is required. No bundler or build step is currently required.
 
 ## Project layout
 
 - `riftwar-3d/index.html` — self-contained 3D browser game.
+- `riftwar-3d/ANIMATION-PIPELINE.md` — character rig, locomotion and animation contract.
 - `docs/RIFTWAR-3D-DESIGN.md` — design direction, systems and roadmap.
 - `docs/SOURCE-REPOSITORY-AUDIT.md` — archive content audit and reuse boundary.
 - `CREDITS-RIFTWAR.md` — third-party credits and asset provenance.
@@ -43,8 +50,10 @@ The earlier 2D proof of concept remains under `riftwar-web/` for comparison. The
 
 The Portal 2 archive has been inspected as a technical reference for paired portal placement, transformed views and traversal concepts. The browser implementation is original Three.js code and does not copy Valve C++ source or bundle Portal 2 game assets. See the source audit for the full reasoning.
 
-The browser build uses selected Kenney Mini Dungeon, Nature Kit and Castle Kit models. Kenney identifies these packs as Creative Commons CC0. They are loaded as GLB files from the public `Hidencod/tge-assets` mirror. See `CREDITS-RIFTWAR.md` for exact assets and sources.
+The character models are from KayKit Character Pack: Adventures 1.0 and KayKit Character Pack: Skeletons 1.0 by Kay Lousberg, licensed CC0 1.0. Kenney Nature Kit and Castle Kit scenery models remain in use under CC0. See `CREDITS-RIFTWAR.md` for exact assets and sources.
 
 ## Current status
 
-This is still an early playable vertical slice, not a finished or production-quality game. The latest iteration adds a collision-aware over-the-shoulder camera, a tighter aim mode for mouse and touch, locomotion blending during attacks, hit flinches and death animations, objective assignments, ranged spacing and a corrected asynchronous character-asset loader. It still needs bespoke hero/enemy art, stronger combat design, more intelligent squad behaviour, proper collision and traversal edge cases, map variety, audio design, mobile profiling and repeated playtesting.
+This remains an early playable vertical slice rather than a finished production game. The latest character pass replaces the seven-bone placeholder rigs with full humanoid rigs, role-specific animation selection, directional locomotion, spell/attack layering, dodge and hit/death reactions, contact shadows and world-space foot-plant regression checks. Automated desktop and mobile browser tests cover the rigged and procedural movement paths.
+
+Further work remains on bespoke hero/enemy art, deeper combat design, more intelligent squad behaviour, collision and traversal edge cases, map variety, audio design, mobile profiling and repeated visual playtesting.
