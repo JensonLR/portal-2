@@ -221,7 +221,7 @@ function installFactionModel(group,asset){
  group.userData.setMoveBlend=(value,delta)=>{
   const a=group.userData.assetActions;if(!a)return;
   a.moveBlend+=(value-a.moveBlend)*(1-Math.exp(-10*(delta||1/60)));
-  if(a.idle&&a.walk&&a.idle!==a.walk){a.idle.setEffectiveWeight(1-a.moveBlend);a.walk.setEffectiveWeight(a.moveBlend)}
+  if(!a.attack?.isRunning()&&a.idle&&a.walk&&a.idle!==a.walk){a.idle.setEffectiveWeight(1-a.moveBlend);a.walk.setEffectiveWeight(a.moveBlend)}
   if(a.walk&&a.walk!==a.idle)a.walk.setEffectiveTimeScale(THREE.MathUtils.lerp(.78,1.18,a.moveBlend));
  };
  group.userData.setMoving=moving=>group.userData.setMoveBlend(moving?1:0);
