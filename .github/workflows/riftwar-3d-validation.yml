@@ -198,6 +198,12 @@ jobs:
               }));
               throw new Error('KayKit character rigs failed to initialise: ' + JSON.stringify({ state, runtimeErrors, runtimeLogs, error: error.message }));
             });
+            const assetStatus = await desktop.locator('#assetLoading').innerText();
+            if (!assetStatus.includes('5 / 5')) throw new Error('Character asset loading status did not complete: ' + assetStatus);
+            const audioStatus = await desktop.evaluate(() => window.__RIFTWAR_TEST__.audioDiagnostics());
+            if (!audioStatus.context || audioStatus.musicVoices !== 4 || !audioStatus.ambient) {
+              throw new Error('Original adaptive audio system did not initialise: ' + JSON.stringify(audioStatus));
+            }
             const initialRig = await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshot());
             const factionRigs = await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshotFaction());
             const allRigs = [initialRig, ...factionRigs.allies, ...factionRigs.enemies];
