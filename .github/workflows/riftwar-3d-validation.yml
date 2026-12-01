@@ -266,6 +266,11 @@ jobs:
               }
             }
             if (!aiMovingAnimated) throw new Error('AI troops moved without a verified lower-body animation response');
+            const squadFocus = await desktop.evaluate(() => window.__RIFTWAR_TEST__.squadFocusSnapshot());
+            if (!squadFocus.arcanum?.alive || squadFocus.arcanum.team !== 2 ||
+                !squadFocus.hollow?.alive || squadFocus.hollow.team !== 1) {
+              throw new Error('Both factions did not establish a valid shared squad target: ' + JSON.stringify(squadFocus));
+            }
 
             // Verify the rigged GLB actually animates its lower-body bones and plants a foot.
             await desktop.evaluate(() => window.__RIFTWAR_TEST__.resetPlayer());
