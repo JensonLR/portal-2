@@ -219,6 +219,7 @@ jobs:
             }
             const deathAction = await desktop.evaluate(() => window.__RIFTWAR_TEST__.playDeath());
             if (!/^Death_/.test(deathAction || '')) throw new Error('Mage death animation did not trigger: ' + deathAction);
+            await desktop.evaluate(() => window.__RIFTWAR_TEST__.resetPlayer());
             const dodgeAction = await desktop.evaluate(() => window.__RIFTWAR_TEST__.playDirectionalBlink(-1, 0));
             if (dodgeAction !== 'Dodge_Left') throw new Error('Directional blink did not select the left dodge clip: ' + dodgeAction);
 
