@@ -15,6 +15,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: riftwar-3d-validation-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -108,7 +112,7 @@ jobs:
               if (!aiming) throw new Error('Mobile aim toggle did not activate the crosshair');
               await page.locator('#castTouch').click();
             }
-            await page.waitForTimeout(700);
+            await page.waitForTimeout(mobile ? 2500 : 12000);
           }
 
           try {
