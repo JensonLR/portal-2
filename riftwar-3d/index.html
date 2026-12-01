@@ -48,7 +48,7 @@ scene.background=new THREE.Color(0x111d28);
 scene.fog=new THREE.FogExp2(0x111d28,0.0062);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,360);
 const renderer=new THREE.WebGLRenderer({antialias:!isMobile,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1:1.35));renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?.85:1.2));renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=!isMobile;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
 document.body.prepend(renderer.domElement);
@@ -93,7 +93,7 @@ function makeLabel(text){const c=document.createElement('canvas');c.width=256;c.
 const anchors=[makeAnchor(-25,-20,'Ashen Gate'),makeAnchor(0,0,'Crownfall'),makeAnchor(25,20,'Thornwatch')];
 function makePortal(x,z,rot){const g=new THREE.Group();g.position.set(x,4,z);g.rotation.y=rot;scene.add(g);const rim=new THREE.Mesh(new THREE.TorusGeometry(3.15,.34,16,64),mats.gold);rim.castShadow=true;g.add(rim);const inner=new THREE.Mesh(new THREE.CircleGeometry(2.86,64),new THREE.MeshBasicMaterial({color:0x071a25}));inner.position.z=.04;g.add(inner);const glow=new THREE.PointLight(0x5edbf2,18,22);glow.position.set(0,0,1.2);g.add(glow);const sigils=new THREE.Group();for(let i=0;i<8;i++){let a=i/8*Math.PI*2;let s=box(sigils,Math.cos(a)*3.65,Math.sin(a)*3.65,.03,.22,.7,.16,mats.blueGlow,a);s.rotation.z=a}g.add(sigils);return{group:g,inner,rim,glow,x,z,rot,render:null}}
 const portals=[makePortal(-31,0,Math.PI/2),makePortal(31,0,-Math.PI/2)];
-const portalSize=isMobile?256:384;
+const portalSize=isMobile?192:320;
 const portalRT=[new THREE.WebGLRenderTarget(portalSize,portalSize,{type:THREE.HalfFloatType}),new THREE.WebGLRenderTarget(portalSize,portalSize,{type:THREE.HalfFloatType})];
 portals.forEach((p,i)=>{p.render=portalRT[i];p.inner.material=new THREE.MeshBasicMaterial({map:portalRT[i].texture,color:0xffffff,side:THREE.DoubleSide})});
 const portalCamera=new THREE.PerspectiveCamera(68,1,.1,300);
@@ -114,10 +114,10 @@ else if(kind==='knight'){const shield=box(g,-.69,1.22,.2,.2,1.25,.78,mats.iron);
 else{const bow=cylinder(g,.73,1.22,.02,.07,.1,1.9,mats.leather,7);bow.rotation.z=-.08;sphere(g,.73,2.2,.02,.16,glow,8)}
 g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});g.userData.tick=(t,moving)=>{const swing=moving?Math.sin(t*9)*.38:Math.sin(t*1.8)*.045;arms.forEach((a,i)=>{a.rotation.x=swing*(i===0?1:-1)});cape.rotation.x=-.12+Math.sin(t*4)*.045+(moving?-.1:0);cape.rotation.z=Math.sin(t*3.2)*.035};return g}
 const player={group:humanoid(1,'mage'),x:-57,z:0,vx:0,vz:0,facing:0,hp:100,maxHp:100,mana:100,ward:0,blink:0,cool:0,alive:true,team:1};scene.add(player.group);player.group.position.set(player.x,0,player.z);
-const allies=[],enemies=[],bolts=[],effects=[];
+const allies=[],enemies=[],allTroops=[],bolts=[],effects=[];
 // Slow drifting motes catch the light and give the battlefield depth without heavy post-processing.
 const moteGeo=new THREE.BufferGeometry(),moteCount=isMobile?150:320,motePositions=new Float32Array(moteCount*3);for(let i=0;i<moteCount;i++){motePositions[i*3]=rand(-75,75);motePositions[i*3+1]=rand(.5,16);motePositions[i*3+2]=rand(-52,52)}moteGeo.setAttribute('position',new THREE.BufferAttribute(motePositions,3));const motes=new THREE.Points(moteGeo,new THREE.PointsMaterial({color:0xb7c9b1,size:.13,transparent:true,opacity:.42,depthWrite:false}));scene.add(motes);
-function spawn(team,x,z,kind='soldier'){const g=humanoid(team,kind);scene.add(g);const u={group:g,x,z,hp:kind==='knight'?105:58,max:kind==='knight'?105:58,team,kind,fire:rand(.3,1.2),speed:kind==='knight'?4.3:5.2,alive:true,hit:0};g.position.set(x,0,z);(team===1?allies:enemies).push(u);return u}
+function spawn(team,x,z,kind='soldier'){const g=humanoid(team,kind);scene.add(g);const u={group:g,x,z,hp:kind==='knight'?105:58,max:kind==='knight'?105:58,team,kind,fire:rand(.3,1.2),speed:kind==='knight'?4.3:5.2,alive:true,hit:0};g.position.set(x,0,z);(team===1?allies:enemies).push(u);allTroops.push(u);return u}
 for(let i=0;i<5;i++){spawn(1,-51+rand(-3,3),-12+i*6,i===0?'knight':'soldier');spawn(2,51+rand(-3,3),-12+i*6,i===0?'knight':'soldier')}
 // Real rigged Kenney characters replace the greybox silhouettes once loaded. Procedural actors remain as a safe fallback.
 const characterLoader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -126,7 +126,7 @@ const factionModelUrls={1:'https://raw.githubusercontent.com/Hidencod/tge-assets
 function installFactionModel(group,asset){
  const model=cloneSkeleton(asset.scene),bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),scale=2.75/Math.max(size.y,.01);
  model.scale.setScalar(scale);model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
- model.traverse(o=>{if(o.isMesh){o.castShadow=!isMobile;o.receiveShadow=false;if(o.material)o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone()}});
+ model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;if(o.material)o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone()}});
  for(const child of [...group.children])child.visible=false;group.add(model);
  const mixer=new THREE.AnimationMixer(model),clips=asset.animations||[];
  const score=(clip,terms)=>terms.reduce((n,re)=>n+(re.test(clip.name)?1:0),0);
@@ -137,9 +137,9 @@ function installFactionModel(group,asset){
  if(walkAction&&walkAction!==idleAction){walkAction.play();walkAction.setEffectiveWeight(0)}
  group.userData.assetMixer=mixer;
  group.userData.assetActions={idle:idleAction,walk:walkAction,moveBlend:0};
- group.userData.setMoveBlend=value=>{
+ group.userData.setMoveBlend=(value,delta)=>{
   const a=group.userData.assetActions;if(!a)return;
-  a.moveBlend=THREE.MathUtils.damp(a.moveBlend,value,9,1/60);
+  a.moveBlend=THREE.MathUtils.damp(a.moveBlend,value,10,delta||1/60);
   if(a.idle&&a.walk&&a.idle!==a.walk){a.idle.setEffectiveWeight(1-a.moveBlend);a.walk.setEffectiveWeight(a.moveBlend)}
   if(a.walk&&a.walk!==a.idle)a.walk.setEffectiveTimeScale(THREE.MathUtils.lerp(.78,1.18,value));
  };
@@ -214,13 +214,13 @@ if(wishLen===0&&Math.hypot(player.vx,player.vz)<.035){player.vx=0;player.vz=0}
 const speed=Math.hypot(player.vx,player.vz),moveBlend=clamp(speed/maxSpeed,0,1);
 if(speed>.08){const wanted=Math.atan2(player.vx,player.vz);let angle=((wanted-player.facing+Math.PI*3)%(Math.PI*2))-Math.PI;player.facing+=angle*(1-Math.exp(-13*dt))}
 player.x=clamp(player.x+player.vx*dt,-74,74);player.z=clamp(player.z+player.vz*dt,-50,50);player.group.rotation.y=player.facing;player.group.position.set(player.x,0,player.z);if(speed>.1)portalTransport(player);
-if(player.group.userData.tick)player.group.userData.tick(gameTime,moveBlend);
-if(player.group.userData.setMoveBlend)player.group.userData.setMoveBlend(moveBlend);else if(player.group.userData.setMoving)player.group.userData.setMoving(moveBlend>.08);
+player.group.position.y=.025+Math.sin(gameTime*(moveBlend>0.08?12:2.1))*(moveBlend>0.08?.045:.012);if(player.group.userData.tick)player.group.userData.tick(gameTime,moveBlend);
+if(player.group.userData.setMoveBlend)player.group.userData.setMoveBlend(moveBlend,dt);else if(player.group.userData.setMoving)player.group.userData.setMoving(moveBlend>.08);
 if(player.group.userData.assetMixer)player.group.userData.assetMixer.update(dt);
 // Camera yaw eases into mouse/touch turns instead of snapping the whole view.
 let yawDelta=((yaw-cameraYaw+Math.PI*3)%(Math.PI*2))-Math.PI;cameraYaw+=yawDelta*(1-Math.exp(-9*dt));
 const target=new THREE.Vector3(player.x,2.0,player.z);const camOffset=new THREE.Vector3(Math.sin(cameraYaw)*11,5.1+pitch*9,Math.cos(cameraYaw)*11);const desired=target.clone().add(camOffset);cameraShake=Math.max(0,cameraShake-dt*1.8);damageFlash=Math.max(0,damageFlash-dt*2.6);camera.position.lerp(desired,1-Math.exp(-dt*5.5));if(cameraShake>0)camera.position.add(new THREE.Vector3(rand(-cameraShake,cameraShake),rand(-cameraShake,cameraShake),rand(-cameraShake,cameraShake)));camera.lookAt(target);$('damageFlash').style.opacity=damageFlash.toFixed(2);
-for(const u of [...allies,...enemies]){if(!u.alive)continue;u.fire-=dt;u.hit=Math.max(0,u.hit-dt);const opponents=u.team===1?enemies:[...allies,...(player.alive?[player]:[])];const targetEnemy=nearestEnemy(u,opponents);const goal=anchors.filter(a=>a.owner!==u.team).sort((a,b)=>dist2(u,a)-dist2(u,b))[0];let dest=targetEnemy&&dist2(u,targetEnemy)<18?targetEnemy:goal;if(!dest)dest=u.team===1?{x:56,z:0}:{x:-56,z:0};const d=dist2(u,dest);if(targetEnemy&&d<17){if(d>5){const dx=(dest.x-u.x)/d,dz=(dest.z-u.z)/d;u.x+=dx*u.speed*dt;u.z+=dz*u.speed*dt;u.group.rotation.y=Math.atan2(dx,dz)}else if(u.fire<=0){u.fire=1.25+Math.random()*.5;const start=new THREE.Vector3(u.x,1.8,u.z),end=new THREE.Vector3(dest.x,1.5,dest.z),v=end.sub(start).normalize().multiplyScalar(22);const mesh=createArcBoltVisual(u.team);mesh.scale.setScalar(.72);mesh.position.copy(start);scene.add(mesh);bolts.push({mesh,pos:start,vel:v,team:u.team,damage:u.kind==='knight'?17:12,life:2,trailTimer:0})}}else if(d>3){u.x+=(dest.x-u.x)/d*u.speed*dt;u.z+=(dest.z-u.z)/d*u.speed*dt;const face=Math.atan2(dest.x-u.x,dest.z-u.z);let turn=((face-u.group.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;u.group.rotation.y+=turn*(1-Math.exp(-10*dt))}u.group.position.set(u.x,0,u.z);if(u.group.userData.tick)u.group.userData.tick(gameTime,d>3);if(u.group.userData.setMoveBlend)u.group.userData.setMoveBlend(d>3?1:0);else if(u.group.userData.setMoving)u.group.userData.setMoving(d>3);if(u.group.userData.assetMixer)u.group.userData.assetMixer.update(dt);portalTransport(u)}
+for(const u of allTroops){if(!u.alive)continue;u.fire-=dt;u.hit=Math.max(0,u.hit-dt);const opponents=u.team===1?enemies:[...allies,...(player.alive?[player]:[])];const targetEnemy=nearestEnemy(u,opponents);let goal=null,goalDistance=Infinity;for(const anchor of anchors){if(anchor.owner===u.team)continue;const ad=dist2(u,anchor);if(ad<goalDistance){goalDistance=ad;goal=anchor}}let dest=targetEnemy&&dist2(u,targetEnemy)<18?targetEnemy:goal;if(!dest)dest=u.team===1?{x:56,z:0}:{x:-56,z:0};const d=dist2(u,dest);if(targetEnemy&&d<17){if(d>5){const dx=(dest.x-u.x)/d,dz=(dest.z-u.z)/d;u.x+=dx*u.speed*dt;u.z+=dz*u.speed*dt;u.group.rotation.y=Math.atan2(dx,dz)}else if(u.fire<=0){u.fire=1.25+Math.random()*.5;const start=new THREE.Vector3(u.x,1.8,u.z),end=new THREE.Vector3(dest.x,1.5,dest.z),v=end.sub(start).normalize().multiplyScalar(22);const mesh=createArcBoltVisual(u.team);mesh.scale.setScalar(.72);mesh.position.copy(start);scene.add(mesh);bolts.push({mesh,pos:start,vel:v,team:u.team,damage:u.kind==='knight'?17:12,life:2,trailTimer:0})}}else if(d>3){u.x+=(dest.x-u.x)/d*u.speed*dt;u.z+=(dest.z-u.z)/d*u.speed*dt;const face=Math.atan2(dest.x-u.x,dest.z-u.z);let turn=((face-u.group.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;u.group.rotation.y+=turn*(1-Math.exp(-10*dt))}u.group.position.set(u.x,0,u.z);if(u.group.userData.tick)u.group.userData.tick(gameTime,d>3);if(u.group.userData.setMoveBlend)u.group.userData.setMoveBlend(d>3?1:0,dt);else if(u.group.userData.setMoving)u.group.userData.setMoving(d>3);if(u.group.userData.assetMixer)u.group.userData.assetMixer.update(dt);portalTransport(u)}
 // Capture points are contested by nearby living units.
 for(const a of anchors){let blue=0,red=0;if(player.alive&&dist2(player,a)<9)blue+=1;for(const u of allies)if(u.alive&&dist2(u,a)<9)blue+=1;for(const u of enemies)if(u.alive&&dist2(u,a)<9)red+=1;if(blue!==red){a.progress=clamp(a.progress+Math.sign(blue-red)*dt*.2,-1,1);if(a.progress>=1&&a.owner!==1){a.owner=1;sfx('capture');toast(a.name.toUpperCase()+' CLAIMED')}if(a.progress<=-1&&a.owner!==2){a.owner=2;sfx('capture');toast(a.name.toUpperCase()+' LOST')}}const col=a.owner===1?0x60d9ed:a.owner===2?0xef786e:0x9e946f;a.group.children[4].material.color.setHex(col);a.beam.material.color.setHex(col);a.beam.material.opacity=a.owner===0?.07:.17}
 scores.blue=anchors.filter(a=>a.owner===1).length;scores.red=anchors.filter(a=>a.owner===2).length;
@@ -238,14 +238,14 @@ $('blueScore').textContent=scores.blue;$('redScore').textContent=scores.red;$('h
 if(core.red<=0||core.blue<=0)finish(core.red<=0)}
 function updatePortalVisuals(t){portals.forEach((p,i)=>{p.group.rotation.z=Math.sin(t*1.2+i)*.018;p.glow.intensity=19+Math.sin(t*3+i)*7;p.rim.rotation.z=t*.14*(i?1:-1);p.inner.material.color.setHSL(.52+Math.sin(t*1.4+i)*.025,.72,.62)});const a=motes.geometry.attributes.position;for(let i=0;i<moteCount;i++){a.array[i*3+1]+=.003+Math.sin(t+i)*.001;if(a.array[i*3+1]>17)a.array[i*3+1]=.4}a.needsUpdate=true}
 let portalRenderClock=0;
-function render(dt){portalRenderClock-=dt;if(portalRenderClock<=0){portalRenderClock=.1;for(let i=0;i<2;i++)portalView(i)}renderer.render(scene,camera)}
+function render(dt){portalRenderClock-=dt;if(portalRenderClock<=0){portalRenderClock=.125;for(let i=0;i<2;i++)portalView(i)}renderer.render(scene,camera)}
 function finish(win){if(ended)return;ended=true;started=false;document.exitPointerLock?.();$('overlay').style.display='flex';$('eyebrow').textContent=win?'THE FRACTURE IS SEALED':'THE HOLLOW COURT PREVAILS';$('panel').querySelector('h1').textContent=win?'VICTORY':'DEFEAT';$('subtitle').textContent='THE BATTLE OF THE THREE ANCHORS';$('story').textContent=win?'The Arcanum holds the rifts. The Sanctum stands. The old kingdom survives another night.':'The anchors have fallen and the Sanctum is broken. The Hollow Court has claimed the fracture.';$('start').textContent='FIGHT AGAIN'}
-function reset(){gameTime=0;core={blue:320,red:320};scores={blue:0,red:0};player.x=-57;player.z=0;player.vx=0;player.vz=0;player.facing=0;cameraYaw=yaw;player.hp=100;player.mana=100;player.ward=0;player.blink=0;player.alive=true;player.group.position.set(player.x,0,player.z);for(const u of [...allies,...enemies])scene.remove(u.group);allies.length=0;enemies.length=0;bolts.forEach(b=>scene.remove(b.mesh));bolts.length=0;anchors.forEach(a=>{a.owner=0;a.progress=0});for(let i=0;i<5;i++){spawn(1,-51+rand(-3,3),-12+i*6,i===0?'knight':'soldier');spawn(2,51+rand(-3,3),-12+i*6,i===0?'knight':'soldier')}for(const u of allies)if(factionModels[1])installFactionModel(u.group,factionModels[1]);for(const u of enemies)if(factionModels[2])installFactionModel(u.group,factionModels[2]);ended=false}
+function reset(){gameTime=0;core={blue:320,red:320};scores={blue:0,red:0};player.x=-57;player.z=0;player.vx=0;player.vz=0;player.facing=0;cameraYaw=yaw;player.hp=100;player.mana=100;player.ward=0;player.blink=0;player.alive=true;player.group.position.set(player.x,0,player.z);for(const u of [...allies,...enemies])scene.remove(u.group);allies.length=0;enemies.length=0;allTroops.length=0;bolts.forEach(b=>scene.remove(b.mesh));bolts.length=0;anchors.forEach(a=>{a.owner=0;a.progress=0});for(let i=0;i<5;i++){spawn(1,-51+rand(-3,3),-12+i*6,i===0?'knight':'soldier');spawn(2,51+rand(-3,3),-12+i*6,i===0?'knight':'soldier')}for(const u of allies)if(factionModels[1])installFactionModel(u.group,factionModels[1]);for(const u of enemies)if(factionModels[2])installFactionModel(u.group,factionModels[2]);ended=false}
 $('start').onclick=()=>{initAudio();$('overlay').style.display='none';reset();started=true;clock.getDelta();if(innerWidth>700)renderer.domElement.requestPointerLock?.();toast('THE BREACH BEGINS')};
 let shadowRefresh=0;
 function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.035);shadowRefresh-=dt;if(renderer.shadowMap.enabled&&shadowRefresh<=0){renderer.shadowMap.needsUpdate=true;shadowRefresh=.28}if(started&&!ended){update(dt);updatePortalVisuals(gameTime);render(dt)}else{updatePortalVisuals(performance.now()*.001);camera.position.set(-78,52,70);camera.lookAt(0,0,0);renderer.render(scene,camera)}}
 frame();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1:1.35));lookPad.style.display=innerWidth<=700?'block':'none'});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?.85:1.2));lookPad.style.display=innerWidth<=700?'block':'none'});
 </script>
 </body>
 </html>
