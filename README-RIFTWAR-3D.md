@@ -29,7 +29,7 @@ A free, browser-first 3D fantasy warfare game prototype. The active direction is
 - Persistent settings for volume, look sensitivity, graphics quality and camera impact
 - Story, Normal, Hard and Nightmare difficulty presets
 - Match timer, ability readiness indicators and Sanctum Heart health
-- Match results and a locally saved career record
+- Match results and a locally saved career record with best victory time
 - Automated browser regression checks for animation, locomotion, pause, settings and profile persistence
 - No Portal 2 proprietary game assets or Valve C++ source are bundled
 
@@ -37,7 +37,7 @@ A free, browser-first 3D fantasy warfare game prototype. The active direction is
 
 **Desktop:** WASD to move, mouse to look, hold right-click to aim (the camera shifts to a tighter shoulder view), left-click to cast, Q for rift pulse, Space to blink and Shift to raise a ward. E gives contextual feedback near the rifts.
 
-**Mobile:** virtual joystick to move, drag the right side to look, tap AIM to toggle the shoulder-aim view and use the four spell/action buttons. Landscape orientation is recommended.
+**Mobile:** virtual joystick to move, drag the right side to look, tap AIM to toggle the shoulder-aim view and use the five spell/action buttons, including INTERACT. Landscape orientation is recommended.
 
 ## Run locally
 
