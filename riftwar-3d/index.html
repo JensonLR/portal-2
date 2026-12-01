@@ -130,6 +130,13 @@ function makeAnchor(x,z,name){
 }
 function makeLabel(text){const c=document.createElement('canvas');c.width=256;c.height=64;const q=c.getContext('2d');q.fillStyle='#e9dfc7';q.font='bold 24px Georgia';q.textAlign='center';q.fillText(text.toUpperCase(),128,42);const tx=new THREE.CanvasTexture(c);const m=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthWrite:false}));m.scale.set(8,2,1);return m}
 const anchors=[makeAnchor(-25,-20,'Ashen Gate'),makeAnchor(0,0,'Crownfall'),makeAnchor(25,20,'Thornwatch')];
+// Engraved ley-lines connect the three relics. A single line draw call keeps the floor readable without adding scene cost.
+const leyPositions=[];function leyLine(x1,z1,x2,z2,y=.115){leyPositions.push(x1,y,z1,x2,y,z2)}
+for(const a of anchors){for(let i=0;i<16;i++){const t=i/16*Math.PI*2,r1=7.2,r2=i%2===0?8.4:7.75;leyLine(a.x+Math.cos(t)*r1,a.z+Math.sin(t)*r1,a.x+Math.cos(t)*r2,a.z+Math.sin(t)*r2)}for(let i=0;i<8;i++){const t=i/8*Math.PI*2;leyLine(a.x+Math.cos(t)*6.7,a.z+Math.sin(t)*6.7,a.x-Math.cos(t)*6.7,a.z-Math.sin(t)*6.7,.105)}}
+for(let z=-40;z<=40;z+=20){leyLine(-13,z,13,z,.12);leyLine(-13,z-.35,-13,z+.35,.12);leyLine(13,z-.35,13,z+.35,.12)}
+const leyGeometry=new THREE.BufferGeometry();leyGeometry.setAttribute('position',new THREE.Float32BufferAttribute(leyPositions,3));const leyMaterial=new THREE.LineBasicMaterial({color:0x8d9b87,transparent:true,opacity:.28});scene.add(new THREE.LineSegments(leyGeometry,leyMaterial));
+for(const a of anchors){const etched=new THREE.Mesh(new THREE.TorusGeometry(7.0,.045,4,64),new THREE.MeshBasicMaterial({color:0x7ba6a2,transparent:true,opacity:.32}));etched.rotation.x=Math.PI/2;etched.position.set(a.x,.105,a.z);scene.add(etched)}
+
 // A broken cathedral crown hangs above Crownfall, making the central fracture the visual centre of the war.
 const fractureSet=new THREE.Group();scene.add(fractureSet);const archMat=new THREE.MeshStandardMaterial({color:0x596365,roughness:.62,metalness:.22}),inlayMat=new THREE.MeshStandardMaterial({color:0xb69a62,roughness:.3,metalness:.78,emissive:0x342817,emissiveIntensity:.45});
 for(const side of [-1,1]){const x=side*14;for(let i=0;i<3;i++){const z=-17+i*17;const shaft=box(fractureSet,x,8,z,1.65,16,1.8,archMat);shaft.rotation.z=side*.08;box(fractureSet,x-side*.7,15.6,z,3.3,.8,2.7,inlayMat);const broken=new THREE.Mesh(new THREE.ConeGeometry(1.8,4.8,5),archMat);broken.position.set(x-side*.25,19,z);broken.rotation.z=side*.12;fractureSet.add(broken)}const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(x,15,-25),new THREE.Vector3(x+side*2,23,-13),new THREE.Vector3(x+side*2,24,0),new THREE.Vector3(x+side*2,23,13),new THREE.Vector3(x,15,25)]);fractureSet.add(new THREE.Mesh(new THREE.TubeGeometry(curve,42,.62,7,false),inlayMat))}
