@@ -126,16 +126,35 @@ jobs:
             if (!debugReady) throw new Error('Locomotion test hooks did not initialise');
 
             await desktop.waitForFunction(
-              () => window.__RIFTWAR_TEST__?.snapshot().assetLoaded,
+              () => {
+                const playerRig = window.__RIFTWAR_TEST__?.snapshot();
+                const factions = window.__RIFTWAR_TEST__?.snapshotFaction();
+                return playerRig?.assetLoaded &&
+                  factions?.allies?.length === 5 && factions?.enemies?.length === 5 &&
+                  factions.allies.every(rig => rig.assetLoaded) &&
+                  factions.enemies.every(rig => rig.assetLoaded);
+              },
               null,
-              { timeout: 12000 }
+              { timeout: 45000 }
             ).catch(async error => {
-              const state = await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshot());
-              throw new Error('Rigged character failed to initialise: ' + JSON.stringify({ state, runtimeErrors, runtimeLogs, error: error.message }));
+              const state = await desktop.evaluate(() => ({
+                player: window.__RIFTWAR_TEST__.snapshot(),
+                factions: window.__RIFTWAR_TEST__.snapshotFaction()
+              }));
+              throw new Error('KayKit character rigs failed to initialise: ' + JSON.stringify({ state, runtimeErrors, runtimeLogs, error: error.message }));
             });
             const initialRig = await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshot());
-            if (!initialRig.hasLocomotion || !initialRig.selected.walk && !initialRig.selected.run) {
-              throw new Error('Loaded character model has no verified walk/run clip');
+            const factionRigs = await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshotFaction());
+            const allRigs = [initialRig, ...factionRigs.allies, ...factionRigs.enemies];
+            const invalidRigs = allRigs.filter(rig =>
+              !rig.hasLocomotion ||
+              (!rig.selected.walk && !rig.selected.run) ||
+              rig.boneNames.length <= 7 ||
+              rig.legBoneNames.length < 2 ||
+              !rig.hasContactShadow
+            );
+            if (invalidRigs.length) {
+              throw new Error('A character is missing a full humanoid rig, locomotion clip or contact shadow: ' + JSON.stringify(invalidRigs));
             }
 
             // Verify the rigged GLB actually animates its lower-body bones.
@@ -167,7 +186,7 @@ jobs:
             const poseDelta = Math.max(0, ...startPose.legPose.flatMap((leg, i) =>
               leg.map((value, j) => Math.abs(value - (endPose.legPose[i]?.[j] ?? value)))
             ));
-            console.log('Locomotion diagnostics:', JSON.stringify({ initialRig, assetStart, assetEnd, startPose, endPose, runtimeErrors, runtimeLogs }));
+            console.log('Locomotion diagnostics:', JSON.stringify({ initialRig, factionRigs, assetStart, assetEnd, startPose, endPose, runtimeErrors, runtimeLogs }));
             if (travelled < 0.35) throw new Error('Player did not travel when W was held');
             if (poseDelta < 0.015) throw new Error('Procedural lower-body gait did not animate');
 
