@@ -64,8 +64,8 @@ Future classes: Artificer, Spellblade, Riftkeeper, Warlock, Grave Seer and Wyrdk
 - Sanctum health, siege pressure, respawn and match end state.
 
 ### Known limitations and quality gates
-- Characters use animated Kenney CC0 rigs with procedural fallback, not bespoke faction models. The current clips still need retiming, stronger upper-body layering and custom hero/knight animation.
-- AI has basic objective and nearest-target logic, target-facing and local separation, but no role-based squad tactics, flanking, cover, retreats or formation orders.
+- Characters use animated Kenney CC0 rigs with procedural fallback, not bespoke faction models. Locomotion/attack blending, hit flinches and death playback are now supported, but clips still need retiming, more expressive bespoke upper-body animation and original hero/knight rigs.
+- AI now assigns squads across available anchors, reacts to nearby enemy pressure, faces targets, uses local separation and gives ranged units basic retreat spacing. It still lacks coordinated flanking, cover use, focus-fire, support behaviour and formation orders.
 - Portal view rendering is a first implementation; it needs clipping planes, correct portal frustum handling, recursion safeguards and extensive edge-case testing.
 - Projectile transfer currently uses a simplified portal velocity flip; robust collision, full orientation and velocity transforms, and edge-case handling remain.
 - Touch controls need real-device testing, especially camera look and action reachability.
