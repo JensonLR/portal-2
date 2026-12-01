@@ -310,8 +310,8 @@ function installFactionModel(group,asset){
  }
  const findBone=pattern=>{let found=null;model.traverse(o=>{if(!found&&o.isBone&&pattern.test(o.name))found=o});return found};
  group.userData.wizardBones={
-  right:findBone(/right.*arm|arm.*right|rightarm|arm_r/i),
-  left:findBone(/left.*arm|arm.*left|leftarm|arm_l/i),
+  right:findBone(/right.*arm|arm.*right|rightarm|arm_r|upperarmr|lowerarmr|armr/i),
+  left:findBone(/left.*arm|arm.*left|leftarm|arm_l|upperarml|lowerarml|arml/i),
   torso:findBone(/torso|spine|chest/i),
   head:findBone(/head/i)
  };
