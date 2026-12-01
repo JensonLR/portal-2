@@ -621,6 +621,7 @@ applySettings();
 if(new URLSearchParams(location.search).get('test')==='1'){
  window.__RIFTWAR_TEST__={
   state(){return {started,ended,paused,gameTime,activeDifficulty,matchStats:{...matchStats},profile:{...profile},settings:{...settings}}},
+  finishSampleMatch(){matchStats={kills:4,deaths:1,captures:2,damageDealt:310,damageTaken:74,rifts:3};finish(true)},
   forceProcedural(){const g=player.group;g.userData.forceProcedural=true;if(g.userData.assetModel)g.userData.assetModel.visible=false;for(const child of [...g.children])child.visible=child===g.userData.proceduralRig||child===g.userData.contactShadow;if(g.userData.proceduralRig)g.userData.proceduralRig.visible=true},
   useAsset(){const g=player.group;g.userData.forceProcedural=false;if(g.userData.assetModel)g.userData.assetModel.visible=true;if(g.userData.proceduralRig)g.userData.proceduralRig.visible=false;for(const child of [...g.children])if(child!==g.userData.proceduralRig)child.visible=true},
   resetPlayer(){player.x=-57;player.z=0;player.vx=0;player.vz=0;player.alive=true;player.hp=player.maxHp;player.group.position.set(-57,0,0);Object.keys(keys).forEach(key=>keys[key]=false);moveTouch={x:0,y:0};desktopAiming=false;mobileAiming=false;syncAiming();player.group.userData.playIdle?.()},
