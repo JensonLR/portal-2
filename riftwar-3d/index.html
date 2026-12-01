@@ -269,7 +269,7 @@ function installFactionModel(group,asset){
  const isKayKit=asset.userData?.source==='kaykit';
  const model=cloneSkeleton(asset.scene),bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),scale=2.75/Math.max(size.y,.01);
  model.scale.setScalar(scale);model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
- model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=false;if(o.material&&!isKayKit)o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone()}});
+ model.traverse(o=>{if(o.isMesh){o.castShadow=group===player.group;o.receiveShadow=false;if(o.material&&!isKayKit)o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone()}});
  for(const child of [...group.children])child.visible=child===group.userData.contactShadow;group.add(model);
  if(!isKayKit&&group.userData.kind==='knight'){
   const armour=new THREE.Group(),shieldShape=new THREE.Shape();shieldShape.moveTo(-.28,.48);shieldShape.lineTo(.28,.48);shieldShape.lineTo(.24,-.18);shieldShape.lineTo(0,-.52);shieldShape.lineTo(-.24,-.18);shieldShape.closePath();
