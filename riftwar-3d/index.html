@@ -211,14 +211,17 @@ function installFactionModel(group,asset){
  const runClip=clips.filter(c=>c!==idle&&c!==locomotion&&score(c,[/run/i,/sprint/i])>0).sort((a,b)=>score(b,[/run/i,/sprint/i])-score(a,[/run/i,/sprint/i]))[0]||null;
  const attackTerms=group===player.group?[/cast/i,/spell/i,/shoot/i,/attack/i,/staff/i]:group.userData.kind==='knight'?[/attack/i,/slash/i,/sword/i,/swing/i,/melee/i]:[/shoot/i,/attack/i,/cast/i,/bow/i];
  const attackClip=clips.filter(c=>c!==idle&&c!==locomotion&&score(c,attackTerms)>0).sort((a,b)=>score(b,attackTerms)-score(a,attackTerms))[0];
+ const holdClip=clips.find(c=>/holding-right$/i.test(c.name));
+ let holdAction=null;
+ if(holdClip&&idle){const additiveHold=THREE.AnimationUtils.makeClipAdditive(holdClip.clone(),0,idle);holdAction=mixer.clipAction(additiveHold);holdAction.setBlendMode(THREE.AdditiveAnimationBlendMode);holdAction.play();holdAction.setEffectiveWeight(.9)}
  const idleAction=idle?mixer.clipAction(idle):null,walkAction=locomotion?mixer.clipAction(locomotion):idleAction,runAction=runClip?mixer.clipAction(runClip):null,attackAction=attackClip?mixer.clipAction(attackClip):null;
  if(attackAction){attackAction.setLoop(THREE.LoopOnce,1);attackAction.clampWhenFinished=true}
  if(idleAction){idleAction.play();idleAction.setEffectiveWeight(1)}
  if(walkAction&&walkAction!==idleAction){walkAction.play();walkAction.setEffectiveWeight(0)}if(runAction){runAction.play();runAction.setEffectiveWeight(0)}
  group.userData.assetMixer=mixer;
- group.userData.assetActions={idle:idleAction,walk:walkAction,run:runAction,attack:attackAction,moveBlend:0};
- group.userData.playAttack=()=>{const a=group.userData.assetActions;if(!a?.attack)return;a.idle?.fadeOut(.08);a.walk?.fadeOut(.08);a.attack.reset().fadeIn(.07).play()};
- mixer.addEventListener('finished',e=>{if(e.action!==attackAction)return;const a=group.userData.assetActions;if(!a)return;if(a.moveBlend>.12&&a.walk){a.walk.reset().setEffectiveWeight(1).fadeIn(.12).play();if(a.run)a.run.reset().setEffectiveWeight(0).play()}else if(a.idle){a.idle.reset().setEffectiveWeight(1).fadeIn(.12).play();a.walk?.setEffectiveWeight(0);a.run?.setEffectiveWeight(0)}});
+ group.userData.assetActions={idle:idleAction,walk:walkAction,run:runAction,attack:attackAction,hold:holdAction,moveBlend:0};
+ group.userData.playAttack=()=>{const a=group.userData.assetActions;if(!a?.attack)return;a.hold?.fadeOut(.08);a.idle?.fadeOut(.08);a.walk?.fadeOut(.08);a.run?.fadeOut(.08);a.attack.reset().fadeIn(.07).play()};
+ mixer.addEventListener('finished',e=>{if(e.action!==attackAction)return;const a=group.userData.assetActions;if(!a)return;if(a.moveBlend>.12&&a.walk){a.walk.reset().setEffectiveWeight(1).fadeIn(.12).play();if(a.run)a.run.reset().setEffectiveWeight(0).play()}else if(a.idle){a.idle.reset().setEffectiveWeight(1).fadeIn(.12).play();a.walk?.setEffectiveWeight(0);a.run?.setEffectiveWeight(0)}a.hold?.reset().fadeIn(.16).play();});
  group.userData.setMoveBlend=(value,delta)=>{
   const a=group.userData.assetActions;if(!a)return;
   a.moveBlend+=(value-a.moveBlend)*(1-Math.exp(-10*(delta||1/60)));
