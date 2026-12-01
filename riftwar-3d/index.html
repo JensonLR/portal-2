@@ -217,7 +217,7 @@ function installFactionModel(group,asset){
  let holdAction=null;
  if(holdClip&&idle){const additiveHold=THREE.AnimationUtils.makeClipAdditive(holdClip.clone(),0,idle);holdAction=mixer.clipAction(additiveHold);holdAction.setBlendMode(THREE.AdditiveAnimationBlendMode);holdAction.play();holdAction.setEffectiveWeight(.9)}
  const idleAction=idle?mixer.clipAction(idle):null,walkAction=locomotion?mixer.clipAction(locomotion):idleAction,runAction=runClip?mixer.clipAction(runClip):null,attackAction=attackClip?mixer.clipAction(attackClip):null,deathAction=deathClip?mixer.clipAction(deathClip):null,abilityAction=abilityClip?mixer.clipAction(abilityClip):null,jumpAction=jumpClip?mixer.clipAction(jumpClip):null;
- if(attackAction){attackAction.setLoop(THREE.LoopOnce,1);attackAction.clampWhenFinished=true}if(deathAction){deathAction.setLoop(THREE.LoopOnce,1);deathAction.clampWhenFinished=true}for(const action of [abilityAction,jumpAction])if(action){action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true}
+ if(attackAction){attackAction.setLoop(THREE.LoopOnce,1);attackAction.clampWhenFinished=true;attackAction.setEffectiveTimeScale(.82)}if(deathAction){deathAction.setLoop(THREE.LoopOnce,1);deathAction.clampWhenFinished=true;deathAction.setEffectiveTimeScale(.82)}for(const action of [abilityAction,jumpAction])if(action){action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;action.setEffectiveTimeScale(.82)}
  if(idleAction){idleAction.play();idleAction.setEffectiveWeight(1)}
  if(walkAction&&walkAction!==idleAction){walkAction.play();walkAction.setEffectiveWeight(0)}if(runAction){runAction.play();runAction.setEffectiveWeight(0)}
  group.userData.assetMixer=mixer;
