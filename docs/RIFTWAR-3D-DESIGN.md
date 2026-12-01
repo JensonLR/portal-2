@@ -53,10 +53,10 @@ The full design requires:
 Future classes: Artificer, Spellblade, Riftkeeper, Warlock, Grave Seer and Wyrdkin Stalker. Every ability must have readable counterplay and a clear role in team fights.
 
 ### 3D vertical slice currently implemented
-- Third-person camera with desktop mouse look and mobile drag-look.
+- Third-person camera with desktop mouse look, right-click shoulder-aim, collision-aware camera placement and mobile drag-look/AIM toggle.
 - Keyboard movement and mobile virtual joystick.
 - Procedural stylised environment with perimeter ruins, causeway, keeps, trees, rocks and rune anchors.
-- Procedural player and troop silhouettes.
+- Animated Kenney human/orc rigs with procedural fallback silhouettes; faction-specific hero and knight adornments are layered over the rigs.
 - Three capture anchors, contesting and ownership.
 - Allied and enemy vanguard AI with ranged attacks.
 - Player arc bolt, rift pulse, blink and Aegis ward.
@@ -64,13 +64,13 @@ Future classes: Artificer, Spellblade, Riftkeeper, Warlock, Grave Seer and Wyrdk
 - Sanctum health, siege pressure, respawn and match end state.
 
 ### Known limitations and quality gates
-- Character models are procedural placeholders, not production art or skeletal animation.
-- AI is simple and can make poor target decisions.
+- Characters use animated Kenney CC0 rigs with procedural fallback, not bespoke faction models. The current clips still need retiming, stronger upper-body layering and custom hero/knight animation.
+- AI has basic objective and nearest-target logic, target-facing and local separation, but no role-based squad tactics, flanking, cover, retreats or formation orders.
 - Portal view rendering is a first implementation; it needs clipping planes, correct portal frustum handling, recursion safeguards and extensive edge-case testing.
-- Projectile and portal interaction is basic; projectile transfer through portals, collision and velocity transforms need to be added.
+- Projectile transfer currently uses a simplified portal velocity flip; robust collision, full orientation and velocity transforms, and edge-case handling remain.
 - Touch controls need real-device testing, especially camera look and action reachability.
-- No sound, music, settings, remappable controls, tutorial, save data, multiplayer or match-making.
-- No authored maps, destructible environments, siege engines or Wyrdkin encounters.
+- Combat has procedural synthesized effects, but there is no authored soundtrack or environmental soundscape, settings, remappable controls, tutorial, save data, multiplayer or match-making.
+- No authored map variants, destructible environments, interactive siege mechanics or Wyrdkin encounters; static trebuchet props are currently set dressing.
 - Visual quality is a procedural prototype and not yet the final art target.
 
 ### Roadmap
