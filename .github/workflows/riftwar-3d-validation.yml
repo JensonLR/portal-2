@@ -166,6 +166,17 @@ jobs:
 
             const debugReady = await desktop.evaluate(() => !!window.__RIFTWAR_TEST__);
             if (!debugReady) throw new Error('Locomotion test hooks did not initialise');
+            for (const selector of ['#matchTimer', '#castStatus', '#pulseStatus', '#blinkStatus', '#wardStatus']) {
+              if (await desktop.locator(selector).count() !== 1) throw new Error('Missing battle HUD element: ' + selector);
+            }
+            await desktop.locator('#pauseButton').click();
+            await desktop.locator('#pauseSettingsButton').click();
+            await desktop.locator('#difficultySelect').selectOption('hard');
+            let difficultyState = await desktop.evaluate(() => window.__RIFTWAR_TEST__.state());
+            if (difficultyState.settings.difficulty !== 'hard') throw new Error('Hard difficulty did not persist');
+            await desktop.locator('#difficultySelect').selectOption('normal');
+            await desktop.locator('#extrasClose').click();
+            await desktop.keyboard.press('Escape');
 
             await desktop.waitForFunction(
               () => {
