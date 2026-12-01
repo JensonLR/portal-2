@@ -296,8 +296,8 @@ function installFactionModel(group,asset){
  model.traverse(o=>{if(o.isBone&&/(leg|thigh|calf|shin|foot|ankle|knee)/i.test(o.name))legBones.push(o);if(o.isBone&&/(foot|ankle)/i.test(o.name))footBones.push(o)});
  const diagnostics={mode:'asset',reason:null,clipNames:clips.map(c=>c.name),selected:{idle:idle?.name||null,walk:walkClip?.name||null,run:runClip?.name||null},hasLocomotion:!!locomotion,legBoneNames:legBones.map(b=>b.name),footBoneNames:footBones.map(b=>b.name),legBones,footBones};
  group.userData.animationDiagnostics=diagnostics;group.userData.assetModel=model;
- if(!locomotion){
-  diagnostics.mode='procedural';diagnostics.reason='No verified walk/run clip in loaded model';
+ if(!locomotion||!legBones.length){
+  diagnostics.mode='procedural';diagnostics.reason=!locomotion?'No verified walk/run clip in loaded model':'No identifiable lower-body bones';
   for(const child of [...group.children])child.visible=child===group.userData.proceduralRig;
   if(group.userData.proceduralRig)group.userData.proceduralRig.visible=true;
   group.userData.assetModel=null;
@@ -314,7 +314,7 @@ function installFactionModel(group,asset){
   const upper=clip.clone();upper.tracks=upper.tracks.filter(track=>!lowerBodyTrack.test(track.name));
   return upper.tracks.length?THREE.AnimationUtils.makeClipAdditive(upper,0,idle):null;
  };
- const upperAction=clip=>{const additive=upperBodyClip(clip);if(!additive)return null;const action=mixer.clipAction(additive);action.setBlendMode(THREE.AdditiveAnimationBlendMode);return action};
+ const upperAction=clip=>{const additive=upperBodyClip(clip);if(!additive)return null;additive.blendMode=THREE.AdditiveAnimationBlendMode;return mixer.clipAction(additive)};
  const attackTerms=group===player.group?/(holding_right_shoot|holding_left_shoot|cast|spell|shoot|attack|staff)/:group.userData.kind==='knight'?/(attack|slash|sword|swing|melee)/:/(shoot|attack|cast|bow)/;
  const attackClip=(group===player.group?findClip(/holding_right_shoot/)||findClip(/holding_left_shoot/):null)||findClip(attackTerms);
  const holdClip=findClip(/holding_right$/),deathClip=findClip(/^(die|death)$/),abilityClip=findClip(/holding_both_shoot|ability|spellcast/),jumpClip=findClip(/^jump$/),hitClip=findClip(/(^|_)(hit|hurt|stagger)(_|$)/);
@@ -362,7 +362,20 @@ function updateWizardGesture(group,dt){
  const apply=(bone,x,y,z)=>{if(!bone)return;const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z,'XYZ'));bone.quaternion.multiply(q);bone.userData.wizardApplied=q};
  if(!state.clipDriven){apply(b.right,rx,0,rz);apply(b.left,lx,0,lz)}apply(b.torso,tx,0,tz);apply(b.head,hx,0,0);if(p>=1)group.userData.wizardGesture=null;
 }
-async function loadFactionModel(team){try{const gltf=await characterLoader.loadAsync(factionModelUrls[team]);factionModels[team]=gltf;const actors=team===1?[player,...allies]:enemies;actors.forEach(u=>installFactionModel(u.group,gltf));}catch(err){console.warn('RIFTWAR character asset unavailable; using procedural fallback',team,err)}}
+async function loadFactionModel(team){
+ try{
+  const gltf=await characterLoader.loadAsync(factionModelUrls[team]);factionModels[team]=gltf;
+  const actors=team===1?[player,...allies]:enemies;
+  actors.forEach(u=>{
+   try{installFactionModel(u.group,gltf)}
+   catch(err){for(const child of [...u.group.children])child.visible=child===u.group.userData.proceduralRig;if(u.group.userData.proceduralRig)u.group.userData.proceduralRig.visible=true;u.group.userData.animationDiagnostics={...(u.group.userData.animationDiagnostics||{}),mode:'procedural',reason:'Rig setup failed'};console.warn('RIFTWAR rig setup failed; procedural gait retained',team,err)}
+  });
+ }catch(err){
+  const actors=team===1?[player,...allies]:enemies;
+  actors.forEach(u=>{u.group.userData.animationDiagnostics={...(u.group.userData.animationDiagnostics||{}),mode:'procedural',reason:'Character asset load failed'}});
+  console.warn('RIFTWAR character asset unavailable; using procedural fallback',team,err)
+ }
+}
 loadFactionModel(1);loadFactionModel(2);
 // Kenney Nature Kit trees and Castle Kit siege engines replace procedural placeholders as they stream in.
 async function loadSiegeEngines(){try{const gltf=await characterLoader.loadAsync('https://raw.githubusercontent.com/Hidencod/tge-assets/main/packs/castle-kit/siege-trebuchet.glb');for(const side of [-1,1]){const model=gltf.scene.clone(true);const b=new THREE.Box3().setFromObject(model),s=b.getSize(new THREE.Vector3()),scale=8/Math.max(s.x,s.y,s.z);model.scale.setScalar(scale);model.position.set(side*43,-b.min.y*scale,side===-1?13:-13);model.rotation.y=side===-1?Math.PI/2:-Math.PI/2;model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});scene.add(model)}}catch(err){console.warn('RIFTWAR siege asset unavailable',err)}}
@@ -470,6 +483,7 @@ if(new URLSearchParams(location.search).get('test')==='1'){
  window.__RIFTWAR_TEST__={
   forceProcedural(){const g=player.group;g.userData.forceProcedural=true;if(g.userData.assetModel)g.userData.assetModel.visible=false;for(const child of [...g.children])child.visible=child===g.userData.proceduralRig;if(g.userData.proceduralRig)g.userData.proceduralRig.visible=true},
   useAsset(){const g=player.group;g.userData.forceProcedural=false;if(g.userData.assetModel)g.userData.assetModel.visible=true;if(g.userData.proceduralRig)g.userData.proceduralRig.visible=false;for(const child of [...g.children])if(child!==g.userData.proceduralRig)child.visible=true},
+  resetPlayer(){player.x=-57;player.z=0;player.vx=0;player.vz=0;player.alive=true;player.hp=player.maxHp;player.group.position.set(-57,0,0);keys.w=false;moveTouch={x:0,y:0};player.group.userData.playIdle?.()},
   snapshot(){const g=player.group,diag=g.userData.animationDiagnostics||{};g.updateMatrixWorld(true);const procedural=g.userData.forceProcedural||!g.userData.assetModel?.visible;const legs=g.userData.proceduralLegs||[],bones=diag.legBones||[],feet=procedural?legs.map(l=>{const p=l.boot.getWorldPosition(new THREE.Vector3());return [p.x,p.y,p.z]}):(diag.footBones||[]).map(b=>{const p=b.getWorldPosition(new THREE.Vector3());return [p.x,p.y,p.z]});const pose=procedural?legs.map(l=>[l.thigh.quaternion.x,l.thigh.quaternion.y,l.thigh.quaternion.z,l.thigh.quaternion.w,l.shin.quaternion.x,l.shin.quaternion.y,l.shin.quaternion.z,l.shin.quaternion.w,l.boot.rotation.y]):bones.map(b=>[b.quaternion.x,b.quaternion.y,b.quaternion.z,b.quaternion.w]);return {x:player.x,z:player.z,alive:player.alive,started,ended,input:{w:!!keys.w,move:getMove()},mode:procedural?'procedural':'asset',assetLoaded:!!g.userData.assetMixer,hasLocomotion:!!diag.hasLocomotion,selected:diag.selected||{},legBoneNames:diag.legBoneNames||[],legPose:pose,feet}}
  };
 }
