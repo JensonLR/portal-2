@@ -51,7 +51,7 @@ The model's skeleton is inspected at load time. Bone references for the arms, to
 - Death, jump and directional dodge use dedicated full-body clips.
 - Player footsteps are triggered from the movement gait cadence.
 - Capturing an anchor triggers an interaction animation on the nearest living unit.
-- Victory and objective animation clips are available to the game state.
+- Cheer and interaction clips are available to the game state and covered by animation-trigger regression tests.
 - AI gait is driven by actual displacement during the current frame. Ranged units that hold position or fire from range must return to idle rather than playing a walk cycle while stationary.
 - Character meshes cast shadows and retain a soft contact shadow to make ground contact readable.
 
@@ -62,8 +62,10 @@ The Playwright workflow checks:
 - All five KayKit character roles load and expose walk/run clips.
 - Every character has a full humanoid rig, identifiable leg/foot bones and a contact shadow.
 - Mage spell, ability, rift, dodge, hit, death, cheer and interaction clips are selected and trigger.
-- Knight melee and block clips are selected.
-- Rogue ranged, backward and left/right strafe clips are selected.
+- Knight melee and block clips are selected and triggered on a live unit.
+- Rogue ranged and reload clips are selected and triggered on a live unit.
+- Live AI troops translate and show lower-body animation changes during the match.
+- Rogue backward and left/right strafe clips are selected.
 - Rigged lower-body bones animate while the Mage moves.
 - A rigged foot remains planted near the ground while the character advances.
 - Procedural lower-body pose changes and ground contact during stance.
