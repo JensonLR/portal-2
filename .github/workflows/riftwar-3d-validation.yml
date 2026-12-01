@@ -32,14 +32,16 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
 
           html = Path("riftwar-3d/index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r'<script type="module">([\\s\\S]*?)</script>', html)
-          if len(scripts) != 1:
-              raise SystemExit(f"Expected one inline module script, found {len(scripts)}")
-          Path("/tmp/riftwar-3d.mjs").write_text(scripts[0], encoding="utf-8")
-          print(f"Extracted {len(scripts[0])} JavaScript characters")
+          marker = '<script type="module">'
+          if html.count(marker) != 1:
+              raise SystemExit("Expected exactly one inline module script")
+          start = html.index(marker) + len(marker)
+          end = html.index("</script>", start)
+          script = html[start:end]
+          Path("/tmp/riftwar-3d.mjs").write_text(script, encoding="utf-8")
+          print(f"Extracted {len(script)} JavaScript characters")
           PY
           node --check /tmp/riftwar-3d.mjs
 
@@ -116,7 +118,7 @@ jobs:
             await boot(mobile, true);
 
             if (runtimeErrors.length) {
-              throw new Error('Uncaught browser errors:\\n' + runtimeErrors.join('\\n'));
+              throw new Error('Uncaught browser errors: ' + runtimeErrors.join(' | '));
             }
             console.log('RIFTWAR desktop and mobile smoke tests passed.');
           } finally {
