@@ -650,6 +650,7 @@ if(new URLSearchParams(location.search).get('test')==='1'){
  window.__RIFTWAR_TEST__={
   interactAtAnchorForTest(){const a=anchors[0];a.owner=0;a.progress=0;player.x=a.x;player.z=a.z;player.group.position.set(player.x,0,player.z);player.mana=100;interactCooldown=0;interact();return {progress:a.progress,mana:player.mana,cooldown:interactCooldown}},
   interactAtPortalForTest(){player.x=portals[0].x+5;player.z=portals[0].z;player.group.position.set(player.x,0,player.z);player.mana=100;interactCooldown=0;const before=matchStats.rifts;interact();return {x:player.x,z:player.z,rifts:matchStats.rifts-before,mana:player.mana}},
+  interactAtEnemyHeartForTest(){scores.blue=3;core.red=200;player.x=redKeep.position.x-11;player.z=redKeep.position.z;player.group.position.set(player.x,0,player.z);player.mana=100;interactCooldown=0;interact();return {health:core.red,mana:player.mana}},
   collisionProbe(){const obstacle=worldColliders.find(item=>item.type==='tree'||item.type==='rock');const actor={x:obstacle.x,z:obstacle.z};resolveWorldCollision(actor,actor.x,actor.z,.55);return {distance:Math.hypot(actor.x-obstacle.x,actor.z-obstacle.z),minimum:obstacle.r+.55,type:obstacle.type}},
   state(){return {started,ended,paused,gameTime,activeDifficulty,matchStats:{...matchStats},profile:{...profile},settings:{...settings}}},
   finishSampleMatch(){matchStats={kills:4,deaths:1,captures:2,damageDealt:310,damageTaken:74,rifts:3};finish(true)},
