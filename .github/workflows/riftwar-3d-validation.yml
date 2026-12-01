@@ -95,6 +95,11 @@ jobs:
             if (mobile) {
               const display = await page.locator('#mobile').evaluate(el => getComputedStyle(el).display);
               if (display === 'none') throw new Error('Mobile controls are hidden at mobile width');
+              if (!(await page.locator('#pauseButton').isVisible())) throw new Error('Mobile pause control is not visible');
+              const missionBounds = await page.locator('.mission').boundingBox();
+              if (!missionBounds || missionBounds.x < 0 || missionBounds.x + missionBounds.width > 390) {
+                throw new Error('Mobile objective HUD overflows the viewport: ' + JSON.stringify(missionBounds));
+              }
             } else {
               await page.evaluate(() => {
                 const canvas = document.querySelector('canvas');
