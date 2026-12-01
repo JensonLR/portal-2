@@ -386,6 +386,28 @@ jobs:
             const mobileTravel = Math.hypot(mobileEnd.x - mobileStart.x, mobileEnd.z - mobileStart.z);
             if (mobileTravel < 0.35) throw new Error('Mobile joystick did not move the character');
 
+            // Match completion writes a career record and presents a readable result summary.
+            await desktop.evaluate(() => window.__RIFTWAR_TEST__.finishSampleMatch());
+            const resultSummary = await desktop.evaluate(() => ({
+              visible: getComputedStyle(document.querySelector('#resultStats')).display !== 'none',
+              kills: document.querySelector('#resultKills').textContent,
+              deaths: document.querySelector('#resultDeaths').textContent,
+              captures: document.querySelector('#resultCaptures').textContent,
+              profile: JSON.parse(localStorage.getItem('riftwar.profile.v1') || '{}')
+            }));
+            if (!resultSummary.visible || resultSummary.kills !== '4' ||
+                resultSummary.deaths !== '1' || resultSummary.captures !== '2' ||
+                resultSummary.profile.matches !== 1 || resultSummary.profile.wins !== 1) {
+              throw new Error('Match results or career profile did not save correctly: ' + JSON.stringify(resultSummary));
+            }
+            await desktop.reload({ waitUntil: 'domcontentloaded' });
+            await desktop.waitForFunction(() => !!window.__RIFTWAR_TEST__, null, { timeout: 15000 });
+            const reloadedProfile = await desktop.evaluate(() => window.__RIFTWAR_TEST__.state().profile);
+            if (reloadedProfile.matches !== 1 || reloadedProfile.wins !== 1 || reloadedProfile.totalKills !== 4) {
+              throw new Error('Career profile did not persist after reload: ' + JSON.stringify(reloadedProfile));
+            }
+            console.log('RIFTWAR match results and persistent career profile checks passed.');
+
             if (runtimeErrors.length) {
               throw new Error('Uncaught browser errors: ' + runtimeErrors.join(' | '));
             }
