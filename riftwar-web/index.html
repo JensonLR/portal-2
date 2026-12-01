@@ -28,7 +28,7 @@
 (()=>{
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 const $=id=>document.getElementById(id);
-let W=0,H=0,dpr=1,last=0,raf=0,started=false,ended=false,toastTimer=0;
+let W=0,H=0,dpr=1,last=0,raf=0,started=false,ended=false,toastTimer=0,nextPortal=0;
 const world={w:1500,h:920};
 const pads=[{x:750,y:460,owner:0,progress:0,name:'Crown'},{x:485,y:285,owner:0,progress:0,name:'Ash'},{x:1015,y:635,owner:0,progress:0,name:'Thorn'}];
 const player={x:260,y:460,r:14,hp:100,maxHp:100,mana:100,ward:0,blink:0,fire:0,team:1,alive:true};
@@ -42,7 +42,7 @@ function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),1500)}
 function burst(x,y,color,n=8){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,s=25+Math.random()*100;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.35+Math.random()*.5,max:.85,color})}}
 function spawn(team,x,y,kind='soldier'){let u={x,y,r:kind==='knight'?13:10,hp:kind==='knight'?75:48,max:kind==='knight'?75:48,team,kind,speed:kind==='knight'?54:68,fire:Math.random(),alive:true,hit:0};(team===1?allies:foes).push(u)}
-function reset(){player.x=260;player.y=460;player.hp=100;player.mana=100;player.ward=0;player.blink=0;player.fire=0;allies=[];foes=[];bolts=[];portals=[];particles=[];pads.forEach(p=>{p.owner=0;p.progress=0});score={blue:0,red:0};core={blue:260,red:260};time=0;ended=false;for(let i=0;i<4;i++){spawn(1,210+Math.random()*90,350+i*70,i===0?'knight':'soldier');spawn(2,1290+Math.random()*70,350+i*70,i===0?'knight':'soldier')}}
+function reset(){nextPortal=0;player.x=260;player.y=460;player.hp=100;player.mana=100;player.ward=0;player.blink=0;player.fire=0;allies=[];foes=[];bolts=[];portals=[];particles=[];pads.forEach(p=>{p.owner=0;p.progress=0});score={blue:0,red:0};core={blue:260,red:260};time=0;ended=false;for(let i=0;i<4;i++){spawn(1,210+Math.random()*90,350+i*70,i===0?'knight':'soldier');spawn(2,1290+Math.random()*70,350+i*70,i===0?'knight':'soldier')}}
 let keys={},mouse={x:W/2,y:H/2,down:false},touchMove={x:0,y:0};
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase()))e.preventDefault();if(e.key===' '&&started&&!ended)blink()});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
@@ -52,13 +52,13 @@ canvas.addEventListener('pointerup',()=>mouse.down=false);canvas.addEventListene
 function screenToWorld(x,y){return{x:x-W/2+camera.x,y:y-H/2+camera.y}}
 function aim(){return screenToWorld(mouse.x,mouse.y)}
 function nearestPad(p){let best=null,bd=75;for(const q of pads){let d=dist(p,q);if(d<bd){best=q;bd=d}}return best}
-function placePortal(sx,sy){let p=screenToWorld(sx,sy),pad=nearestPad(p);if(!pad){toast('RIFTS CAN ONLY ANCHOR TO RUNESTONES');return}let idx=portals.length%2;portals[idx]={x:pad.x,y:pad.y};if(portals.length<2)portals.push({x:pad.x,y:pad.y});else portals[idx]={x:pad.x,y:pad.y};if(portals.length===2)toast('RIFT LINK ESTABLISHED');$('riftText').textContent=portals.length===2?'LINKED · WALK OR CAST THROUGH':'ONE SIGIL BOUND · PLACE SECOND';}
+function placePortal(sx,sy){let p=screenToWorld(sx,sy);placePortalWorld(p)}\nfunction placePortalWorld(p){let pad=nearestPad(p);if(!pad){toast('RIFTS CAN ONLY ANCHOR TO RUNESTONES');return}if(portals.length<2)portals.push({x:pad.x,y:pad.y});else portals[nextPortal]={x:pad.x,y:pad.y};nextPortal=(nextPortal+1)%2;if(portals.length===2)toast('RIFT LINK ESTABLISHED');$('riftText').textContent=portals.length===2?'LINKED · WALK OR CAST THROUGH':'ONE SIGIL BOUND · PLACE SECOND';}
 function portalTransport(entity){if(portals.length!==2)return;for(let i=0;i<2;i++){let p=portals[i];if(dist(entity,p)<entity.r+13){let q=portals[1-i];let dx=entity.x-p.x,dy=entity.y-p.y;entity.x=q.x+dx;entity.y=q.y+dy;burst(q.x,q.y,i===0?'#63d7f2':'#edb66b',5);return true}}return false}
 function cast(){if(player.fire>0||player.mana<7||!player.alive)return;player.fire=.28;player.mana-=7;let a=aim(),ang=Math.atan2(a.y-player.y,a.x-player.x);bolts.push({x:player.x+Math.cos(ang)*18,y:player.y+Math.sin(ang)*18,vx:Math.cos(ang)*420,vy:Math.sin(ang)*420,team:1,damage:24,life:1.3,r:5});burst(player.x+Math.cos(ang)*18,player.y+Math.sin(ang)*18,'#8ee6ff',3)}
 function blink(){if(player.blink>0||player.mana<22)return;player.mana-=22;player.blink=3;let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+touchMove.x,dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+touchMove.y;if(!dx&&!dy){let a=aim();dx=a.x-player.x;dy=a.y-player.y}let l=Math.hypot(dx,dy)||1;player.x=clamp(player.x+dx/l*135,35,1465);player.y=clamp(player.y+dy/l*135,35,885);burst(player.x,player.y,'#79d8f2',14);portalTransport(player)}
 function ward(){if(player.ward>0||player.mana<18)return;player.mana-=18;player.ward=1.7;toast('WARD RAISED')}
 $('start').onclick=()=>{$('overlay').style.display='none';started=true;reset();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)};
-$('castBtn').onclick=cast;$('riftBtn').onclick=()=>{let a=aim();placePortal(a.x-W/2+camera.x,a.y-H/2+camera.y)};$('blinkBtn').onclick=blink;$('wardBtn').onclick=ward;
+$('castBtn').onclick=cast;$('riftBtn').onclick=()=>{let p=pads.slice().sort((a,b)=>dist(player,a)-dist(player,b))[0];placePortalWorld(p)};$('blinkBtn').onclick=blink;$('wardBtn').onclick=ward;
 addEventListener('keydown',e=>{if(e.key.toLowerCase()==='shift'&&started&&!ended)ward()});
 canvas.addEventListener('click',()=>{});
 let stick=$('stick'),nub=$('nub'),stickId=null;
@@ -70,7 +70,7 @@ stick.addEventListener('pointerup',releaseStick);stick.addEventListener('pointer
 function blocked(x,y,r){for(let w of walls){if(x+r>w.x&&x-r<w.x+w.w&&y+r>w.y&&y-r<w.y+w.h)return true}return false}
 function moveUnit(u,dx,dy,dt){let nx=clamp(u.x+dx,35,1465),ny=clamp(u.y+dy,35,885);if(!blocked(nx,u.y,u.r))u.x=nx;if(!blocked(u.x,ny,u.r))u.y=ny}
 function nearestEnemy(u,list){let best=null,bd=1e9;for(let e of list){if(!e.alive)continue;let d=dist(u,e);if(d<bd){bd=d;best=e}}return best}
-function update(dt){time+=dt;player.fire=Math.max(0,player.fire-dt);player.blink=Math.max(0,player.blink-dt);player.ward=Math.max(0,player.ward-dt);player.mana=clamp(player.mana+dt*5,0,100);
+function update(dt){time+=dt;player.fire=Math.max(0,player.fire-dt);player.blink=Math.max(0,player.blink-dt);player.ward=Math.max(0,player.ward-dt);player.hp=clamp(player.hp,0,100);player.mana=clamp(player.mana+dt*5,0,100);
 let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+touchMove.x,dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+touchMove.y,l=Math.hypot(dx,dy);if(l){moveUnit(player,dx/l*205*dt,dy/l*205*dt,dt);portalTransport(player)}if(mouse.down)cast();
 for(let u of [...allies,...foes]){if(!u.alive)continue;u.fire-=dt;u.hit=Math.max(0,u.hit-dt);let enemies=u.team===1?foes:[player,...allies];let target=nearestEnemy(u,enemies.filter(e=>e.alive));let pad=pads.filter(p=>p.owner!==u.team).sort((a,b)=>dist(u,a)-dist(u,b))[0];let dest=target&&dist(u,target)<205?target:pad|| (u.team===1?redBase:blueBase);if(dest){let d=dist(u,dest);if(target&&d<185){if(d>90){moveUnit(u,(dest.x-u.x)/d*u.speed*dt,(dest.y-u.y)/d*u.speed*dt,dt)}else if(u.fire<=0){u.fire=1.1+Math.random()*.3;let a=Math.atan2(dest.y-u.y,dest.x-u.x);bolts.push({x:u.x,y:u.y,vx:Math.cos(a)*250,vy:Math.sin(a)*250,team:u.team,damage:u.kind==='knight'?13:9,life:1.6,r:4})}}else if(d>24){moveUnit(u,(dest.x-u.x)/d*u.speed*dt,(dest.y-u.y)/d*u.speed*dt,dt);portalTransport(u)}}}
 for(let p of pads){let b=0,r=0;for(let u of [player,...allies])if(u.alive&&dist(u,p)<72)b++;for(let u of foes)if(u.alive&&dist(u,p)<72)r++;if(b!==r){p.progress=clamp(p.progress+(b>r?1:-1)*dt*(b?0.23:0.18),-1,1);if(p.progress>=1&&p.owner!==1){p.owner=1;toast(p.name.toUpperCase()+' ANCHOR CLAIMED');}if(p.progress<=-1&&p.owner!==2){p.owner=2;toast(p.name.toUpperCase()+' ANCHOR LOST')}}}
