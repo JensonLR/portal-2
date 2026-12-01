@@ -24,6 +24,13 @@ A free, browser-first 3D fantasy warfare game prototype. The active direction is
 - Two linked, view-rendered rift gates with actor and projectile traversal
 - Procedural combat audio, footstep audio, hit flash and camera impact feedback
 - Desktop keyboard/mouse and mobile touch controls
+- Pause, restart and return-to-title flow
+- Field guide with objective, ability and platform-specific controls
+- Persistent settings for volume, look sensitivity, graphics quality and camera impact
+- Story, Normal, Hard and Nightmare difficulty presets
+- Match timer, ability readiness indicators and Sanctum Heart health
+- Match results and a locally saved career record
+- Automated browser regression checks for animation, locomotion, pause, settings and profile persistence
 - No Portal 2 proprietary game assets or Valve C++ source are bundled
 
 ## Controls
@@ -40,6 +47,7 @@ Open `riftwar-3d/index.html` through a local static web server. The page imports
 
 - `riftwar-3d/index.html` — self-contained 3D browser game.
 - `riftwar-3d/ANIMATION-PIPELINE.md` — character rig, locomotion and animation contract.
+- `riftwar-3d/RELEASE-COMPLETION-CHECKLIST.md` — explicit release gates and remaining work.
 - `docs/RIFTWAR-3D-DESIGN.md` — design direction, systems and roadmap.
 - `docs/SOURCE-REPOSITORY-AUDIT.md` — archive content audit and reuse boundary.
 - `CREDITS-RIFTWAR.md` — third-party credits and asset provenance.
@@ -54,6 +62,6 @@ The character models are from KayKit Character Pack: Adventures 1.0 and KayKit C
 
 ## Current status
 
-This remains an early playable vertical slice rather than a finished production game. The latest character pass replaces the seven-bone placeholder rigs with full humanoid rigs, role-specific animation selection, directional locomotion, spell/attack layering, dodge and hit/death reactions, contact shadows and world-space foot-plant regression checks. Automated desktop and mobile browser tests cover rigged and procedural foot planting, live AI gait, directional movement and role-specific combat animation playback.
+The project is now beyond its original animation-only proof of concept, but it is not yet a finished release. The current build includes a complete pause/field-guide/settings shell, four difficulty presets, ability and siege HUD feedback, match results and a persistent local career record. The character system uses full humanoid rigs with role-specific animation selection, directional locomotion, spell/attack layering, dodge and hit/death reactions, contact shadows and world-space foot-plant regression checks.
 
-Further work remains on bespoke hero/enemy art, deeper combat design, more intelligent squad behaviour, collision and traversal edge cases, map variety, audio design, mobile profiling and repeated visual playtesting.
+Release work remains on contextual rift/objective interactions, stronger squad behaviour, collision/navigation, portal edge cases, full-match balance, original music and ambience, loading/error states, accessibility, real-device testing and production deployment verification. The release checklist records each gate and must be updated as work is completed.
