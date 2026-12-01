@@ -86,7 +86,7 @@ jobs:
 
           async function boot(page, mobile) {
             page.on('pageerror', error => runtimeErrors.push(error.message));
-            await page.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded' });
+            await page.goto('http://127.0.0.1:4173/?test=1', { waitUntil: 'domcontentloaded' });
             await page.waitForSelector('canvas', { timeout: 30000 });
             await page.waitForTimeout(500);
 
@@ -112,12 +112,56 @@ jobs:
               if (!aiming) throw new Error('Mobile aim toggle did not activate the crosshair');
               await page.locator('#castTouch').click();
             }
-            await page.waitForTimeout(mobile ? 2500 : 12000);
+            await page.waitForTimeout(mobile ? 900 : 900);
           }
 
           try {
             const desktop = await browser.newPage({ viewport: { width: 1365, height: 768 } });
             await boot(desktop, false);
+
+            const debugReady = await desktop.evaluate(() => !!window.__RIFTWAR_TEST__);
+            if (!debugReady) throw new Error('Locomotion test hooks did not initialise');
+
+            const initialRig = await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshot());
+            if (initialRig.assetLoaded && !initialRig.hasLocomotion) {
+              throw new Error('Loaded character model has no verified walk/run clip');
+            }
+
+            // Verify the real character moves and the lower body changes pose.
+            await desktop.evaluate(() => window.__RIFTWAR_TEST__.forceProcedural());
+            await desktop.keyboard.down('w');
+            const startPose = await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshot());
+            await desktop.waitForTimeout(850);
+            const endPose = await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshot());
+            await desktop.keyboard.up('w');
+
+            const travelled = Math.hypot(endPose.x - startPose.x, endPose.z - startPose.z);
+            const poseDelta = Math.max(0, ...startPose.legPose.flatMap((leg, i) =>
+              leg.map((value, j) => Math.abs(value - (endPose.legPose[i]?.[j] ?? value)))
+            ));
+            if (travelled < 1.0) throw new Error('Player did not travel when W was held');
+            if (poseDelta < 0.015) throw new Error('Procedural lower-body gait did not animate');
+
+            // A planted foot should remain nearly stationary in world space while the body advances.
+            await desktop.keyboard.down('w');
+            const gaitSamples = [];
+            for (let i = 0; i < 16; i++) {
+              await desktop.waitForTimeout(55);
+              gaitSamples.push(await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshot()));
+            }
+            await desktop.keyboard.up('w');
+            let plantedFoot = false;
+            for (let i = 1; i < gaitSamples.length; i++) {
+              const a = gaitSamples[i - 1], b = gaitSamples[i];
+              const bodyStep = Math.hypot(b.x - a.x, b.z - a.z);
+              if (bodyStep < 0.08 || !a.feet.length || !b.feet.length) continue;
+              for (let foot = 0; foot < Math.min(a.feet.length, b.feet.length); foot++) {
+                const footStep = Math.hypot(b.feet[foot][0] - a.feet[foot][0], b.feet[foot][2] - a.feet[foot][2]);
+                if (footStep < 0.09 && a.feet[foot][1] < 0.22 && b.feet[foot][1] < 0.22) plantedFoot = true;
+              }
+            }
+            if (!plantedFoot) throw new Error('No planted-foot phase detected during forward locomotion');
+            console.log('Procedural gait passed: movement, leg pose changes and planted-foot contact.');
 
             const mobile = await browser.newPage({
               viewport: { width: 390, height: 844 },
@@ -125,6 +169,20 @@ jobs:
               hasTouch: true
             });
             await boot(mobile, true);
+            await mobile.evaluate(() => window.__RIFTWAR_TEST__.forceProcedural());
+            const stickBounds = await mobile.locator('#stick').boundingBox();
+            if (!stickBounds) throw new Error('Mobile movement joystick is unavailable');
+            const stickX = stickBounds.x + stickBounds.width / 2;
+            const stickY = stickBounds.y + stickBounds.height / 2;
+            const mobileStart = await mobile.evaluate(() => window.__RIFTWAR_TEST__.snapshot());
+            await mobile.mouse.move(stickX, stickY);
+            await mobile.mouse.down();
+            await mobile.mouse.move(stickX, stickY - 42, { steps: 5 });
+            await mobile.waitForTimeout(650);
+            await mobile.mouse.up();
+            const mobileEnd = await mobile.evaluate(() => window.__RIFTWAR_TEST__.snapshot());
+            const mobileTravel = Math.hypot(mobileEnd.x - mobileStart.x, mobileEnd.z - mobileStart.z);
+            if (mobileTravel < 0.35) throw new Error('Mobile joystick did not move the character');
 
             if (runtimeErrors.length) {
               throw new Error('Uncaught browser errors: ' + runtimeErrors.join(' | '));
