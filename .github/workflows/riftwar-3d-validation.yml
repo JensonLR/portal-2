@@ -130,10 +130,11 @@ jobs:
             await boot(desktop, false);
 
             // Release-shell regression: pause freezes simulation, settings persist, guide is reachable.
+            const beforePauseState = await desktop.evaluate(() => window.__RIFTWAR_TEST__.state());
             await desktop.locator('#pauseButton').click();
             let shellState = await desktop.evaluate(() => window.__RIFTWAR_TEST__.state());
             if (!shellState.paused || await desktop.locator('#pauseOverlay').isHidden()) {
-              throw new Error('Escape did not open the pause menu');
+              throw new Error('Pause button did not open the pause menu: ' + JSON.stringify({ beforePauseState, shellState, hidden: await desktop.locator('#pauseOverlay').isHidden() }));
             }
             const pausedTime = shellState.gameTime;
             await desktop.waitForTimeout(240);
