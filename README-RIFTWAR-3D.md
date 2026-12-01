@@ -35,7 +35,7 @@ A free, browser-first 3D fantasy warfare game prototype. The active direction is
 
 ## Controls
 
-**Desktop:** WASD to move, mouse to look, hold right-click to aim (the camera shifts to a tighter shoulder view), left-click to cast, Q for rift pulse, Space to blink and Shift to raise a ward. E gives contextual feedback near the rifts.
+**Desktop:** WASD to move, mouse to look, hold right-click to aim (the camera shifts to a tighter shoulder view), left-click to cast, Q for rift pulse, Space to blink and Shift to raise a ward. E performs contextual actions: travel through nearby rifts, channel an anchor, restore at a friendly anchor or strike/stabilise an exposed Sanctum Heart.
 
 **Mobile:** virtual joystick to move, drag the right side to look, tap AIM to toggle the shoulder-aim view and use the five spell/action buttons, including INTERACT. Landscape orientation is recommended.
 
@@ -62,6 +62,6 @@ The character models are from KayKit Character Pack: Adventures 1.0 and KayKit C
 
 ## Current status
 
-The project is now beyond its original animation-only proof of concept, but it is not yet a finished release. The current build includes a complete pause/field-guide/settings shell, four difficulty presets, ability and siege HUD feedback, match results and a persistent local career record. The character system uses full humanoid rigs with role-specific animation selection, directional locomotion, spell/attack layering, dodge and hit/death reactions, contact shadows and world-space foot-plant regression checks.
+The project is now beyond its original animation-only proof of concept, but it is not yet a finished release. The current build includes a complete pause/field-guide/settings shell, four difficulty presets, ability and siege HUD feedback, three-anchor capture tracking, contextual rift/anchor/Sanctum actions, match results and a persistent local career record. The character system uses full humanoid rigs with role-specific animation selection, directional locomotion, spell/attack layering, dodge and hit/death reactions, contact shadows and world-space foot-plant regression checks.
 
 Release work remains on contextual rift/objective interactions, stronger squad behaviour, collision/navigation, portal edge cases, full-match balance, original music and ambience, loading/error states, accessibility, real-device testing and production deployment verification. The release checklist records each gate and must be updated as work is completed.
