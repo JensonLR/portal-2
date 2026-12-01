@@ -193,7 +193,7 @@ function installFactionModel(group,asset){
   sphere(staff,0,2.72,0,.24,mats.blueGlow,14);
   const orbit=new THREE.Mesh(new THREE.TorusGeometry(.34,.035,8,32),new THREE.MeshBasicMaterial({color:0x9beeff,transparent:true,opacity:.9,blending:THREE.AdditiveBlending}));
   orbit.position.y=2.72;orbit.rotation.x=.8;staff.add(orbit);
-  regalia.add(staff);
+  regalia.add(staff);group.userData.staffProp=staff;
   const mantle=new THREE.Mesh(new THREE.ConeGeometry(.76,1.45,7,1,true),new THREE.MeshStandardMaterial({color:0x173b50,roughness:.72,side:THREE.DoubleSide}));
   mantle.position.set(0,1.08,-.38);mantle.rotation.x=-.16;regalia.add(mantle);
   const crest=new THREE.Mesh(new THREE.OctahedronGeometry(.25,1),new THREE.MeshStandardMaterial({color:0xd8bd78,metalness:.55,roughness:.3,emissive:0x57421d,emissiveIntensity:.5}));
@@ -203,6 +203,8 @@ function installFactionModel(group,asset){
   const shoulder=new THREE.Mesh(new THREE.TorusGeometry(.58,.07,8,32),new THREE.MeshStandardMaterial({color:0xb99858,metalness:.65,roughness:.32}));
   shoulder.position.set(0,1.82,0);shoulder.rotation.x=Math.PI/2;shoulder.scale.set(1,.72,1);regalia.add(shoulder);
   group.add(regalia);group.userData.heroAdornment=regalia;
+  const rightHand=model.getObjectByName('arm-right');
+  if(rightHand&&group.userData.staffProp){regalia.remove(group.userData.staffProp);rightHand.add(group.userData.staffProp);group.userData.staffProp.scale.setScalar(1/scale);group.userData.staffProp.position.set(-.15,-1.25/scale,.02);group.userData.staffProp.rotation.set(0,0,0);}
  }
  const mixer=new THREE.AnimationMixer(model),clips=asset.animations||[];
  const score=(clip,terms)=>terms.reduce((n,re)=>n+(re.test(clip.name)?1:0),0);
@@ -297,7 +299,7 @@ const wanted=cameraYaw+Math.PI;let angle=((wanted-player.facing+Math.PI*3)%(Math
 player.x=clamp(player.x+player.vx*dt,-74,74);player.z=clamp(player.z+player.vz*dt,-50,50);player.group.rotation.y=player.facing;player.group.position.set(player.x,0,player.z);if(speed>.1)portalTransport(player);
 const gaitPhase=gameTime*(10+moveBlend*7);player.group.position.y=.008+Math.max(0,Math.sin(gaitPhase))*.026*moveBlend+Math.sin(gameTime*1.65)*.007*(1-moveBlend);if(player.group.userData.tick)player.group.userData.tick(gameTime,moveBlend);
 if(player.group.userData.setMoveBlend)player.group.userData.setMoveBlend(moveBlend,dt);else if(player.group.userData.setMoving)player.group.userData.setMoving(moveBlend>.08);
-if(player.group.userData.assetMixer)player.group.userData.assetMixer.update(dt);if(player.group.userData.wardVisual){player.group.userData.wardVisual.visible=player.ward>0;player.group.userData.wardVisual.rotation.y=gameTime*.55}if(player.group.userData.heroAdornment?.children?.[0])player.group.userData.heroAdornment.children[0].rotation.z=Math.sin(gameTime*1.7)*.035;
+if(player.group.userData.assetMixer)player.group.userData.assetMixer.update(dt);if(player.group.userData.wardVisual){player.group.userData.wardVisual.visible=player.ward>0;player.group.userData.wardVisual.rotation.y=gameTime*.55}if(player.group.userData.staffProp){player.group.userData.staffProp.rotation.z=Math.sin(gameTime*1.7)*.035;player.group.userData.staffProp.rotation.x=Math.sin(gameTime*1.2)*.018}
 // Close over-the-shoulder camera with independent aim smoothing.
 let yawDelta=((yaw-cameraYaw+Math.PI*3)%(Math.PI*2))-Math.PI;cameraYaw+=yawDelta*(1-Math.exp(-18*dt));
 cameraPitch+=(pitch-cameraPitch)*(1-Math.exp(-15*dt));cameraAimBlend+=( (aiming?1:0)-cameraAimBlend )*(1-Math.exp(-14*dt));
