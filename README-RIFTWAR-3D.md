@@ -4,7 +4,7 @@ A free, browser-first 3D fantasy warfare game prototype. This is the main 3D dir
 
 ## Play
 
-The 3D build is being hosted separately from the earlier 2D proof of concept. Once the Render deployment is live, its URL will be recorded here.
+**Live browser build:** https://riftwar-3d.onrender.com\n\nThe 3D build is hosted separately from the earlier 2D proof of concept on Render.
 
 ## Current playable slice
 
@@ -32,7 +32,7 @@ Open `riftwar-3d/index.html` through a local static web server. The page imports
 
 - `riftwar-3d/index.html` — self-contained 3D browser game slice.
 - `docs/RIFTWAR-3D-DESIGN.md` — design direction, systems and roadmap.
-- `docs/SOURCE-REPOSITORY-AUDIT.md` — what the Portal 2 archive contains and the reuse/licensing boundary.
+- `docs/SOURCE-REPOSITORY-AUDIT.md` — what the Portal 2 archive contains and the reuse/licensing boundary.\n- `CREDITS-RIFTWAR.md` — third-party credits and asset provenance ledger.
 
 The earlier 2D proof of concept remains under `riftwar-web/` for comparison. The 3D build is the active direction.
 
