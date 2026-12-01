@@ -38,7 +38,8 @@ const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rand=(a,b)=>a+Math.random()*(b-a);
 const dist2=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-const isMobile=matchMedia('(max-width: 700px)').matches;\nconst scene=new THREE.Scene();
+const isMobile=matchMedia('(max-width: 700px)').matches;
+const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x111d28);
 scene.fog=new THREE.FogExp2(0x111d28,0.0062);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,360);
@@ -80,7 +81,8 @@ function makeLabel(text){const c=document.createElement('canvas');c.width=256;c.
 const anchors=[makeAnchor(-25,-20,'Ashen Gate'),makeAnchor(0,0,'Crownfall'),makeAnchor(25,20,'Thornwatch')];
 function makePortal(x,z,rot){const g=new THREE.Group();g.position.set(x,4,z);g.rotation.y=rot;scene.add(g);const rim=new THREE.Mesh(new THREE.TorusGeometry(3.15,.34,16,64),mats.gold);rim.castShadow=true;g.add(rim);const inner=new THREE.Mesh(new THREE.CircleGeometry(2.86,64),new THREE.MeshBasicMaterial({color:0x071a25}));inner.position.z=.04;g.add(inner);const glow=new THREE.PointLight(0x5edbf2,18,22);glow.position.set(0,0,1.2);g.add(glow);const sigils=new THREE.Group();for(let i=0;i<8;i++){let a=i/8*Math.PI*2;let s=box(sigils,Math.cos(a)*3.65,Math.sin(a)*3.65,.03,.22,.7,.16,mats.blueGlow,a);s.rotation.z=a}g.add(sigils);return{group:g,inner,rim,glow,x,z,rot,render:null}}
 const portals=[makePortal(-31,0,Math.PI/2),makePortal(31,0,-Math.PI/2)];
-const portalSize=isMobile?384:768;\nconst portalRT=[new THREE.WebGLRenderTarget(portalSize,portalSize,{type:THREE.HalfFloatType}),new THREE.WebGLRenderTarget(portalSize,portalSize,{type:THREE.HalfFloatType})];
+const portalSize=isMobile?384:768;
+const portalRT=[new THREE.WebGLRenderTarget(portalSize,portalSize,{type:THREE.HalfFloatType}),new THREE.WebGLRenderTarget(portalSize,portalSize,{type:THREE.HalfFloatType})];
 portals.forEach((p,i)=>{p.render=portalRT[i];p.inner.material=new THREE.MeshBasicMaterial({map:portalRT[i].texture,color:0xffffff,side:THREE.DoubleSide})});
 const portalCamera=new THREE.PerspectiveCamera(68,1,.1,300);
 function portalView(i){const a=portals[i],b=portals[1-i];const mainPos=camera.position.clone();const rot=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI);portalCamera.position.copy(mainPos.sub(a.group.position).applyQuaternion(rot).add(b.group.position));portalCamera.quaternion.copy(camera.quaternion).premultiply(rot);portalCamera.fov=camera.fov;portalCamera.updateProjectionMatrix();portals.forEach(p=>p.group.visible=false);renderer.setRenderTarget(a.render);renderer.clear();renderer.render(scene,portalCamera);renderer.setRenderTarget(null);portals.forEach(p=>p.group.visible=true)}
