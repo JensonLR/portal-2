@@ -388,6 +388,21 @@ jobs:
             const mobileTravel = Math.hypot(mobileEnd.x - mobileStart.x, mobileEnd.z - mobileStart.z);
             if (mobileTravel < 0.35) throw new Error('Mobile joystick did not move the character');
 
+            // Contextual E interactions must change the battlefield, not just show a toast.
+            const anchorInteraction = await desktop.evaluate(() => window.__RIFTWAR_TEST__.interactAtAnchorForTest());
+            if (anchorInteraction.progress < 0.4 || anchorInteraction.mana >= 100) {
+              throw new Error('Anchor attunement did not advance capture or spend reserve: ' + JSON.stringify(anchorInteraction));
+            }
+            const portalInteraction = await desktop.evaluate(() => window.__RIFTWAR_TEST__.interactAtPortalForTest());
+            if (portalInteraction.rifts !== 1 || Math.abs(portalInteraction.x - 35) > 0.01 || portalInteraction.mana >= 100) {
+              throw new Error('Rift interaction did not perform paired-gate transit: ' + JSON.stringify(portalInteraction));
+            }
+            const heartInteraction = await desktop.evaluate(() => window.__RIFTWAR_TEST__.interactAtEnemyHeartForTest());
+            if (heartInteraction.health !== 178 || heartInteraction.mana >= 100) {
+              throw new Error('Exposed Sanctum interaction did not damage the Heart: ' + JSON.stringify(heartInteraction));
+            }
+            console.log('RIFTWAR contextual anchor, rift and Sanctum interactions passed.');
+
             // Match completion writes a career record and presents a readable result summary.
             await desktop.evaluate(() => window.__RIFTWAR_TEST__.finishSampleMatch());
             const resultSummary = await desktop.evaluate(() => ({
