@@ -19,9 +19,9 @@ A free, browser-first 3D fantasy warfare game prototype. The active direction is
 - Kenney Nature Kit trees and Castle Kit siege trebuchets, with original procedural scenery and effects
 - Hand-generated ground texture, fog, drifting motes, faction pennants and torchlit keeps
 - Three-point capture and Sanctum siege win condition
-- Allied and enemy vanguard AI with melee and ranged combat, objective assignments and ranged spacing
+- Allied and enemy vanguard AI with shared squad focus targets, melee/ranged roles, objective assignments, spacing and basic scenery collision
 - Arc-bolt casting, rift pulse, blink and Aegis ward
-- Two linked, view-rendered rift gates with actor and projectile traversal
+- Two linked, view-rendered rift gates with actor and projectile traversal, contextual E-to-transit and anchor/Sanctum interactions
 - Procedural combat audio, footstep audio, hit flash and camera impact feedback
 - Desktop keyboard/mouse and mobile touch controls
 - Pause, restart and return-to-title flow
