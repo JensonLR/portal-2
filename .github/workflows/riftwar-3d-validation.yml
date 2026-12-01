@@ -206,6 +206,15 @@ jobs:
             if (!audioStatus.context || audioStatus.musicVoices !== 4 || !audioStatus.ambient) {
               throw new Error('Original adaptive audio system did not initialise: ' + JSON.stringify(audioStatus));
             }
+            const resetState = await desktop.evaluate(() => window.__RIFTWAR_TEST__.resetProbe());
+            if (resetState.cool !== 0 || resetState.blink !== 0 || resetState.ward !== 0 ||
+                resetState.cameraShake !== 0 || resetState.damageFlash !== 0 ||
+                resetState.move.x !== 0 || resetState.move.y !== 0 ||
+                resetState.effects !== 0 || resetState.bolts !== 0 ||
+                resetState.allies !== 5 || resetState.enemies !== 5 ||
+                !resetState.started || resetState.paused || resetState.ended) {
+              throw new Error('Restart did not fully reset match state: ' + JSON.stringify(resetState));
+            }
             const initialRig = await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshot());
             const factionRigs = await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshotFaction());
             const allRigs = [initialRig, ...factionRigs.allies, ...factionRigs.enemies];
