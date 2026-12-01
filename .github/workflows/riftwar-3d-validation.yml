@@ -122,6 +122,48 @@ jobs:
             const desktop = await browser.newPage({ viewport: { width: 1365, height: 768 } });
             await boot(desktop, false);
 
+            // Release-shell regression: pause freezes simulation, settings persist, guide is reachable.
+            await desktop.keyboard.press('Escape');
+            let shellState = await desktop.evaluate(() => window.__RIFTWAR_TEST__.state());
+            if (!shellState.paused || await desktop.locator('#pauseOverlay').isHidden()) {
+              throw new Error('Escape did not open the pause menu');
+            }
+            const pausedTime = shellState.gameTime;
+            await desktop.waitForTimeout(240);
+            shellState = await desktop.evaluate(() => window.__RIFTWAR_TEST__.state());
+            if (Math.abs(shellState.gameTime - pausedTime) > 0.001) {
+              throw new Error('Simulation continued while the pause menu was open');
+            }
+            await desktop.locator('#pauseSettingsButton').click();
+            if (await desktop.locator('#extrasOverlay').isHidden() ||
+                await desktop.locator('#settingsContent').isHidden()) {
+              throw new Error('Settings panel did not open from pause menu');
+            }
+            await desktop.locator('#volumeSlider').evaluate(el => {
+              el.value = '45';
+              el.dispatchEvent(new Event('input', { bubbles: true }));
+            });
+            shellState = await desktop.evaluate(() => ({
+              state: window.__RIFTWAR_TEST__.state(),
+              stored: JSON.parse(localStorage.getItem('riftwar.settings.v1') || '{}')
+            }));
+            if (shellState.state.settings.volume !== 45 || shellState.stored.volume !== 45) {
+              throw new Error('Audio setting was not applied and persisted');
+            }
+            await desktop.locator('#extrasClose').click();
+            await desktop.locator('#pauseHelpButton').click();
+            if (await desktop.locator('#helpContent').isHidden() ||
+                !(await desktop.locator('#helpContent').innerText()).includes('THE OBJECTIVE')) {
+              throw new Error('Field guide did not render its objective instructions');
+            }
+            await desktop.locator('#extrasClose').click();
+            await desktop.keyboard.press('Escape');
+            shellState = await desktop.evaluate(() => window.__RIFTWAR_TEST__.state());
+            if (shellState.paused || !(await desktop.locator('#pauseOverlay').isHidden())) {
+              throw new Error('Escape did not resume the battle');
+            }
+            console.log('RIFTWAR pause, settings, persistence and field-guide checks passed.');
+
             const debugReady = await desktop.evaluate(() => !!window.__RIFTWAR_TEST__);
             if (!debugReady) throw new Error('Locomotion test hooks did not initialise');
 
