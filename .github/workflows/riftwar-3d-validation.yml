@@ -22,6 +22,11 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: riftwar-3d
+          sparse-checkout-cone-mode: true
 
       - name: Set up Node
         uses: actions/setup-node@v4
