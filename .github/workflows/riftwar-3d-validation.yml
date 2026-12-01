@@ -114,6 +114,8 @@ jobs:
               const aiming = await page.locator('#crosshair').evaluate(el => el.classList.contains('aiming'));
               if (!aiming) throw new Error('Mobile aim toggle did not activate the crosshair');
               await page.locator('#castTouch').click();
+              if (await page.locator('#interactTouch').isHidden()) throw new Error('Mobile contextual interaction button is unavailable');
+              await page.locator('#interactTouch').click();
             }
             await page.waitForTimeout(mobile ? 900 : 900);
           }
@@ -206,6 +208,8 @@ jobs:
             if (!audioStatus.context || audioStatus.musicVoices !== 4 || !audioStatus.ambient) {
               throw new Error('Original adaptive audio system did not initialise: ' + JSON.stringify(audioStatus));
             }
+            const interactionPrompt = await desktop.evaluate(() => window.__RIFTWAR_TEST__.interactPromptAtAnchorForTest());
+            if (!interactionPrompt.includes('ATTUNE ANCHOR')) throw new Error('Contextual anchor prompt was not shown: ' + interactionPrompt);
             const resetState = await desktop.evaluate(() => window.__RIFTWAR_TEST__.resetProbe());
             if (resetState.cool !== 0 || resetState.blink !== 0 || resetState.ward !== 0 ||
                 resetState.cameraShake !== 0 || resetState.damageFlash !== 0 ||
