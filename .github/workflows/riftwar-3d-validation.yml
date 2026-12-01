@@ -1,0 +1,125 @@
+name: Validate RIFTWAR 3D
+
+on:
+  push:
+    branches:
+      - riftwar-3d
+    paths:
+      - 'riftwar-3d/**'
+      - '.github/workflows/riftwar-3d-validation.yml'
+  pull_request:
+    branches:
+      - riftwar-3d
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate embedded JavaScript module
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          html = Path("riftwar-3d/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r'<script type="module">([\\s\\S]*?)</script>', html)
+          if len(scripts) != 1:
+              raise SystemExit(f"Expected one inline module script, found {len(scripts)}")
+          Path("/tmp/riftwar-3d.mjs").write_text(scripts[0], encoding="utf-8")
+          print(f"Extracted {len(scripts[0])} JavaScript characters")
+          PY
+          node --check /tmp/riftwar-3d.mjs
+
+      - name: Install browser test dependencies
+        run: |
+          mkdir -p /tmp/riftwar-smoke
+          cd /tmp/riftwar-smoke
+          npm init -y
+          npm install --no-audit --no-fund playwright
+          npx playwright install --with-deps chromium
+
+      - name: Serve the game
+        run: |
+          python3 -m http.server 4173 --directory riftwar-3d >/tmp/riftwar-http.log 2>&1 &
+          for i in {1..20}; do
+            if curl --fail --silent http://127.0.0.1:4173/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/riftwar-http.log
+          exit 1
+
+      - name: Smoke-test desktop and mobile gameplay
+        run: |
+          cd /tmp/riftwar-smoke
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+
+          const browser = await chromium.launch({
+            headless: true,
+            args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-webgl', '--disable-dev-shm-usage']
+          });
+          const runtimeErrors = [];
+
+          async function boot(page, mobile) {
+            page.on('pageerror', error => runtimeErrors.push(error.message));
+            await page.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded' });
+            await page.waitForSelector('canvas', { timeout: 30000 });
+            await page.waitForTimeout(500);
+
+            if (mobile) {
+              const display = await page.locator('#mobile').evaluate(el => getComputedStyle(el).display);
+              if (display === 'none') throw new Error('Mobile controls are hidden at mobile width');
+            } else {
+              await page.evaluate(() => {
+                const canvas = document.querySelector('canvas');
+                if (canvas) canvas.requestPointerLock = () => {};
+              });
+            }
+
+            await page.locator('#start').click();
+            await page.waitForFunction(
+              () => document.querySelector('#overlay')?.style.display === 'none',
+              { timeout: 10000 }
+            );
+
+            if (mobile) {
+              await page.locator('#aimTouch').click();
+              const aiming = await page.locator('#crosshair').evaluate(el => el.classList.contains('aiming'));
+              if (!aiming) throw new Error('Mobile aim toggle did not activate the crosshair');
+              await page.locator('#castTouch').click();
+            }
+            await page.waitForTimeout(700);
+          }
+
+          try {
+            const desktop = await browser.newPage({ viewport: { width: 1365, height: 768 } });
+            await boot(desktop, false);
+
+            const mobile = await browser.newPage({
+              viewport: { width: 390, height: 844 },
+              isMobile: true,
+              hasTouch: true
+            });
+            await boot(mobile, true);
+
+            if (runtimeErrors.length) {
+              throw new Error('Uncaught browser errors:\\n' + runtimeErrors.join('\\n'));
+            }
+            console.log('RIFTWAR desktop and mobile smoke tests passed.');
+          } finally {
+            await browser.close();
+          }
+          NODE
