@@ -568,7 +568,7 @@ function interact(){
  if(nearAnchor.d<10){
   if(player.mana<12){toast('NOT ENOUGH ARCANE RESERVE');return}
   const a=nearAnchor.a;player.mana-=12;interactCooldown=6;player.group.userData.playInteract?.();
-  if(a.owner===1){const restored=Math.min(28,100-player.hp);player.hp+=restored;player.mana=Math.min(100,player.mana+12);toast(restored>0?'ANCHOR RESTORED YOUR VITALITY':'ANCHOR REPLENISHED YOUR RESERVE');sfx('ward')}
+  if(a.owner===1){const restored=Math.min(28,100-player.hp);player.hp+=restored;if(restored===0)player.mana=Math.min(100,player.mana+20);toast(restored>0?'ANCHOR RESTORED YOUR VITALITY':'ANCHOR REPLENISHED YOUR RESERVE');sfx('ward')}
   else{a.progress=clamp(a.progress+.42,-1,1);arcaneFlare(new THREE.Vector3(a.x,2.2,a.z),new THREE.Vector3(0,1,0),0x7deaff,12);sfx('capture');toast(a.owner===2?'ANCHOR PURGE CHANNELLED':'ANCHOR ATTUNED · CAPTURE ADVANCED')}
   return;
  }
@@ -576,7 +576,7 @@ function interact(){
   if(player.mana<15){toast('NOT ENOUGH ARCANE RESERVE');return}
   player.mana-=15;core.red=clamp(core.red-22,0,320);matchStats.damageDealt+=22;interactCooldown=6;arcaneFlare(new THREE.Vector3(redKeep.position.x,4,redKeep.position.z),new THREE.Vector3(0,1,0),0x83eaff,18);sfx('pulse');toast('HOLLOW HEART STRUCK');return;
  }
- if(scores.red===3&&Math.hypot(player.x-blueKeep.position.x,player.z-blueKeep.z)<14){
+ if(scores.red===3&&Math.hypot(player.x-blueKeep.position.x,player.z-blueKeep.position.z)<14){
   if(player.mana<15){toast('NOT ENOUGH ARCANE RESERVE');return}
   player.mana-=15;core.blue=clamp(core.blue+18,0,320);interactCooldown=6;arcaneFlare(new THREE.Vector3(blueKeep.position.x,4,blueKeep.position.z),new THREE.Vector3(0,1,0),0x83eaff,14);sfx('ward');toast('SANCTUM HEART STABILISED');return;
  }
