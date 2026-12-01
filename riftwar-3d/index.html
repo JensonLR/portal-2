@@ -694,6 +694,7 @@ function reset(){
  for(const u of [...allies,...enemies])u.group.parent?.remove(u.group);allies.length=0;enemies.length=0;allTroops.length=0;
  for(const b of bolts)b.mesh.parent?.remove(b.mesh);bolts.length=0;
  for(const e of effects){if(e.mesh===player.group.userData.wardVisual){e.mesh.visible=false;e.mesh.scale.set(.18,.18,.18)}else e.mesh.parent?.remove(e.mesh)}effects.length=0;
+ for(let i=portals.length-1;i>=0;i--)if(portals[i].built){portals[i].group.parent?.remove(portals[i].group);portals.splice(i,1)}
  anchors.forEach(a=>{a.owner=0;a.progress=0;a.contested=false});core={blue:320,red:320};scores={blue:0,red:0};
  for(let i=0;i<5;i++){spawn(1,-51+rand(-3,3),-12+i*6,i===0?'knight':'soldier');spawn(2,51+rand(-3,3),-12+i*6,i===0?'knight':'soldier')}
  for(const u of allies)installCachedCharacter(u,1);for(const u of enemies)installCachedCharacter(u,2);
