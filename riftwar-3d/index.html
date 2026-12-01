@@ -49,7 +49,7 @@ scene.fog=new THREE.FogExp2(0x111d28,0.0062);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,360);
 const renderer=new THREE.WebGLRenderer({antialias:!isMobile,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1:1.35));renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled=!isMobile;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
 document.body.prepend(renderer.domElement);
 const clock=new THREE.Clock();
@@ -211,7 +211,8 @@ function render(dt){portalRenderClock-=dt;if(portalRenderClock<=0){portalRenderC
 function finish(win){if(ended)return;ended=true;started=false;document.exitPointerLock?.();$('overlay').style.display='flex';$('eyebrow').textContent=win?'THE FRACTURE IS SEALED':'THE HOLLOW COURT PREVAILS';$('panel').querySelector('h1').textContent=win?'VICTORY':'DEFEAT';$('subtitle').textContent='THE BATTLE OF THE THREE ANCHORS';$('story').textContent=win?'The Arcanum holds the rifts. The Sanctum stands. The old kingdom survives another night.':'The anchors have fallen and the Sanctum is broken. The Hollow Court has claimed the fracture.';$('start').textContent='FIGHT AGAIN'}
 function reset(){gameTime=0;core={blue:320,red:320};scores={blue:0,red:0};player.x=-57;player.z=0;player.hp=100;player.mana=100;player.ward=0;player.blink=0;player.alive=true;player.group.position.set(player.x,0,player.z);for(const u of [...allies,...enemies])scene.remove(u.group);allies.length=0;enemies.length=0;bolts.forEach(b=>scene.remove(b.mesh));bolts.length=0;anchors.forEach(a=>{a.owner=0;a.progress=0});for(let i=0;i<5;i++){spawn(1,-51+rand(-3,3),-12+i*6,i===0?'knight':'soldier');spawn(2,51+rand(-3,3),-12+i*6,i===0?'knight':'soldier')}for(const u of allies)if(factionModels[1])installFactionModel(u.group,factionModels[1]);for(const u of enemies)if(factionModels[2])installFactionModel(u.group,factionModels[2]);ended=false}
 $('start').onclick=()=>{initAudio();$('overlay').style.display='none';reset();started=true;clock.getDelta();if(innerWidth>700)renderer.domElement.requestPointerLock?.();toast('THE BREACH BEGINS')};
-function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.035);if(started&&!ended){update(dt);updatePortalVisuals(gameTime);render(dt)}else{updatePortalVisuals(performance.now()*.001);camera.position.set(-78,52,70);camera.lookAt(0,0,0);renderer.render(scene,camera)}}
+let shadowRefresh=0;
+function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.035);shadowRefresh-=dt;if(renderer.shadowMap.enabled&&shadowRefresh<=0){renderer.shadowMap.needsUpdate=true;shadowRefresh=.28}if(started&&!ended){update(dt);updatePortalVisuals(gameTime);render(dt)}else{updatePortalVisuals(performance.now()*.001);camera.position.set(-78,52,70);camera.lookAt(0,0,0);renderer.render(scene,camera)}}
 frame();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1:1.35));lookPad.style.display=innerWidth<=700?'block':'none'});
 </script>
