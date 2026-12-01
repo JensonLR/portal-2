@@ -174,6 +174,37 @@ jobs:
                 !soldierRig.selected.strafeLeft || !soldierRig.selected.strafeRight) {
               throw new Error('Rogue ranged/directional locomotion animations are missing: ' + JSON.stringify(soldierRig));
             }
+            const knightActions = await desktop.evaluate(() => window.__RIFTWAR_TEST__.playKnightActions());
+            if (knightActions?.attack !== '2H_Melee_Attack_Slice' || knightActions?.block !== 'Block_Hit') {
+              throw new Error('Knight melee/block animations did not trigger: ' + JSON.stringify(knightActions));
+            }
+            const soldierActions = await desktop.evaluate(() => window.__RIFTWAR_TEST__.playSoldierActions());
+            if (soldierActions?.attack !== '1H_Ranged_Shooting' || soldierActions?.reload !== '1H_Ranged_Reload') {
+              throw new Error('Rogue ranged/reload animations did not trigger: ' + JSON.stringify(soldierActions));
+            }
+
+            // Verify AI units actually translate and animate their lower-body rigs.
+            const aiGaitSamples = [await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshotActors())];
+            for (let i = 0; i < 14; i++) {
+              await desktop.waitForTimeout(70);
+              aiGaitSamples.push(await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshotActors()));
+            }
+            let aiMovingAnimated = false;
+            for (const side of ['allies', 'enemies']) {
+              for (let unitIndex = 0; unitIndex < aiGaitSamples[0][side].length; unitIndex++) {
+                for (let sampleIndex = 1; sampleIndex < aiGaitSamples.length; sampleIndex++) {
+                  const before = aiGaitSamples[sampleIndex - 1][side][unitIndex];
+                  const after = aiGaitSamples[sampleIndex][side][unitIndex];
+                  if (!before?.alive || !after?.alive || !before.assetLoaded || !after.assetLoaded) continue;
+                  const bodyStep = Math.hypot(after.x - before.x, after.z - before.z);
+                  const poseDelta = Math.max(0, ...before.legPose.flatMap((leg, i) =>
+                    leg.map((value, j) => Math.abs(value - (after.legPose[i]?.[j] ?? value)))
+                  ));
+                  if (bodyStep > 0.015 && poseDelta > 0.004) aiMovingAnimated = true;
+                }
+              }
+            }
+            if (!aiMovingAnimated) throw new Error('AI troops moved without a verified lower-body animation response');
 
             // Verify the rigged GLB actually animates its lower-body bones and plants a foot.
             await desktop.evaluate(() => window.__RIFTWAR_TEST__.resetPlayer());
@@ -255,7 +286,7 @@ jobs:
             const poseDelta = Math.max(0, ...startPose.legPose.flatMap((leg, i) =>
               leg.map((value, j) => Math.abs(value - (endPose.legPose[i]?.[j] ?? value)))
             ));
-            console.log('Locomotion diagnostics:', JSON.stringify({ initialRig, factionRigs, assetStart, assetEnd, assetPoseDelta, assetPlantedFoot, mageActions, deathAction, dodgeAction, strafeA: strafeA.moveMode, strafeB: strafeB.moveMode, backwards: backwards.moveMode, startPose, endPose, runtimeErrors, runtimeLogs }));
+            console.log('Locomotion diagnostics:', JSON.stringify({ initialRig, factionRigs, assetStart, assetEnd, assetPoseDelta, assetPlantedFoot, mageActions, knightActions, soldierActions, aiMovingAnimated, aiGaitSamples, deathAction, dodgeAction, strafeA: strafeA.moveMode, strafeB: strafeB.moveMode, backwards: backwards.moveMode, startPose, endPose, runtimeErrors, runtimeLogs }));
             if (travelled < 0.35) throw new Error('Player did not travel when W was held');
             if (poseDelta < 0.015) throw new Error('Procedural lower-body gait did not animate');
 
