@@ -679,6 +679,23 @@ function reset(){
  $('damageFlash').style.opacity='0';$('toast').classList.remove('show');$('blueScore').textContent='0';$('redScore').textContent='0';$('matchTimer').textContent='00:00';$('phase').textContent='THE BREACH';$('mission').textContent='Claim the three Rift Anchors';$('coreStatus').hidden=true;
  $('hp').style.width='100%';$('hpText').textContent='100 / 100';$('mana').style.width='100%';$('manaText').textContent='100 / 100';$('ward').style.width='0%';$('wardText').textContent='READY';
 }
+function pauseGame(){if(!started||ended||paused)return;paused=true;if(musicBus&&audioCtx)musicBus.gain.setTargetAtTime(.055,audioCtx.currentTime,.7);for(const key in keys)keys[key]=false;moveTouch={x:0,y:0};desktopAiming=false;mobileAiming=false;syncAiming();document.exitPointerLock?.();$('pauseOverlay').hidden=false;$('pauseOverlay').setAttribute('aria-hidden','false');$('resumeButton').focus()}
+function resumeGame(){if(!started||ended)return;paused=false;if(musicBus&&audioCtx)musicBus.gain.setTargetAtTime(scores.blue===3||scores.red===3?.3:.22,audioCtx.currentTime,1.1);$('pauseOverlay').hidden=true;$('pauseOverlay').setAttribute('aria-hidden','true');clock.getDelta();if(innerWidth>700)renderer.domElement.requestPointerLock?.()}
+function closeExtras(){$('extrasOverlay').hidden=true;$('extrasOverlay').setAttribute('aria-hidden','true')}
+function openExtras(view){$('helpContent').hidden=view!=='help';$('settingsContent').hidden=view!=='settings';$('extrasTitle').textContent=view==='help'?'FIELD GUIDE':'SETTINGS';$('extrasOverlay').hidden=false;$('extrasOverlay').setAttribute('aria-hidden','false');if(view==='settings')applySettings();$('extrasClose').focus()}
+function returnToTitle(){started=false;paused=false;ended=false;document.exitPointerLock?.();$('pauseOverlay').hidden=true;$('pauseOverlay').setAttribute('aria-hidden','true');closeExtras();$('overlay').style.display='flex';$('eyebrow').textContent='THE OLD KINGDOM IS BROKEN';$('panel').querySelector('h1').textContent='RIFTWAR';$('subtitle').textContent='THE FRACTURED REALMS';$('story').textContent='Three ancient anchors bind this realm together. The Arcanum holds the old kingdom. The Hollow Court wants it broken. Take the anchors, turn the rifts against the enemy and shatter their Sanctum.';$('start').textContent='ENTER THE FRACTURE';$('resultStats').style.display='none'}
+$('pauseButton').onclick=pauseGame;$('resumeButton').onclick=resumeGame;
+$('restartButton').onclick=()=>{paused=false;$('pauseOverlay').hidden=true;reset();started=true;ended=false;initAudio();clock.getDelta();if(innerWidth>700)renderer.domElement.requestPointerLock?.();toast('THE BREACH BEGINS')};
+$('quitButton').onclick=returnToTitle;
+$('howToPlayButton').onclick=()=>openExtras('help');$('pauseHelpButton').onclick=()=>openExtras('help');
+$('settingsButton').onclick=()=>openExtras('settings');$('pauseSettingsButton').onclick=()=>openExtras('settings');$('extrasClose').onclick=closeExtras;
+$('volumeSlider').oninput=e=>{settings.volume=Number(e.target.value);saveSettings();applySettings()};
+$('sensitivitySlider').oninput=e=>{settings.sensitivity=Number(e.target.value);saveSettings();applySettings()};
+$('qualitySelect').onchange=e=>{settings.quality=e.target.value;saveSettings();applySettings()};
+$('difficultySelect').onchange=e=>{settings.difficulty=e.target.value;saveSettings();toast('DIFFICULTY SET FOR NEXT MATCH')};
+$('shakeToggle').onchange=e=>{settings.screenShake=e.target.checked;saveSettings();applySettings()};
+applySettings();
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&started&&!ended&&!paused)pauseGame()});
 if(new URLSearchParams(location.search).get('test')==='1'){
  window.__RIFTWAR_TEST__={
   interactPromptAtAnchorForTest(){const a=anchors[0];a.owner=0;a.progress=0;player.x=a.x;player.z=a.z;return getInteractionPrompt()},
