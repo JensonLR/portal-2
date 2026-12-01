@@ -135,12 +135,12 @@ function installFactionModel(group,asset){
  const idleAction=idle?mixer.clipAction(idle):null,walkAction=locomotion?mixer.clipAction(locomotion):idleAction;
  if(idleAction){idleAction.play();idleAction.setEffectiveWeight(1)}
  if(walkAction&&walkAction!==idleAction){walkAction.play();walkAction.setEffectiveWeight(0)}
- const poseBones=[];
+ const poseBones=[],poseAxis=new THREE.Vector3(1,0,0);
  model.traverse(o=>{if(!o.isBone)return;const n=o.name.toLowerCase();let role=null;if(/upleg|upperleg|thigh|lowerleg|calf|foot/.test(n))role='leg';else if(/upperarm|lowerarm|forearm|arm/.test(n))role='arm';else if(/spine|chest/.test(n))role='torso';if(role)poseBones.push({bone:o,role,side:/left|_l|\.l/.test(n)?-1:1,offset:new THREE.Quaternion()})});
  group.userData.assetMixer=mixer;
  group.userData.assetActions={idle:idleAction,walk:walkAction,moveBlend:0};
- group.userData.clearProceduralPose=()=>{for(const p of poseBones){p.bone.quaternion.multiply(p.offset.clone().invert());p.offset.identity()}};
- group.userData.applyProceduralPose=t=>{const blend=group.userData.assetActions.moveBlend,phase=t*(blend>.08?10:1.8);for(const p of poseBones){let angle=0;if(p.role==='leg')angle=Math.sin(phase)*.34*blend*p.side;else if(p.role==='arm')angle=-Math.sin(phase)*.23*blend*p.side;else if(p.role==='torso')angle=-.035*blend; p.offset.setFromAxisAngle(new THREE.Vector3(1,0,0),angle);p.bone.quaternion.multiply(p.offset)}};
+ group.userData.clearProceduralPose=()=>{for(const p of poseBones){p.offset.invert();p.bone.quaternion.multiply(p.offset);p.offset.identity()}};
+ group.userData.applyProceduralPose=t=>{const blend=group.userData.assetActions.moveBlend,phase=t*(blend>.08?10:1.8);for(const p of poseBones){let angle=0;if(p.role==='leg')angle=Math.sin(phase)*.34*blend*p.side;else if(p.role==='arm')angle=-Math.sin(phase)*.23*blend*p.side;else if(p.role==='torso')angle=-.035*blend; p.offset.setFromAxisAngle(poseAxis,angle);p.bone.quaternion.multiply(p.offset)}};
  group.userData.setMoveBlend=(value,delta)=>{
   const a=group.userData.assetActions;if(!a)return;
   a.moveBlend=THREE.MathUtils.damp(a.moveBlend,value,10,delta||1/60);
