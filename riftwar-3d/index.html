@@ -286,22 +286,21 @@ function ward(){if(!player.alive||player.ward>0||player.mana<18)return;player.gr
 function interact(){const p=portals.slice().sort((a,b)=>Math.hypot(player.x-a.x,player.z-a.z)-Math.hypot(player.x-b.x,player.z-b.z))[0];if(Math.hypot(player.x-p.x,player.z-p.z)<8){toast('THE RIFT IS STABLE');return}toast('HOLD THE ANCHORS TO CONTROL THE BREACH')}
 function kill(u){if(!u.alive)return;sfx('kill');u.alive=false;scene.remove(u.group);burst(new THREE.Vector3(u.x,1,u.z),u.team===2?0xff8274:0x70dff6,18)}
 let core={blue:320,red:320},scores={blue:0,red:0},respawn=0;
-function update(dt){gameTime+=dt;hudClock-=dt;player.cool=Math.max(0,player.cool-dt);player.blink=Math.max(0,player.blink-dt);player.ward=Math.max(0,player.ward-dt);player.mana=clamp(player.mana+dt*5,0,100);
+function update(dt){gameTime+=dt;hudClock-=dt;const yawError=((yaw-cameraYaw+Math.PI*3)%(Math.PI*2))-Math.PI,yawStep=yawError*(1-Math.exp(-18*dt));cameraYaw+=yawStep;player.cool=Math.max(0,player.cool-dt);player.blink=Math.max(0,player.blink-dt);player.ward=Math.max(0,player.ward-dt);player.mana=clamp(player.mana+dt*5,0,100);
 const mv=player.alive?getMove():{x:0,y:0};const forwardX=-Math.sin(cameraYaw),forwardZ=-Math.cos(cameraYaw),rightX=Math.cos(cameraYaw),rightZ=-Math.sin(cameraYaw);let wishX=rightX*mv.x-forwardX*mv.y,wishZ=rightZ*mv.x-forwardZ*mv.y;const wishLen=Math.hypot(wishX,wishZ);if(wishLen>0){wishX/=wishLen;wishZ/=wishLen}
 const maxSpeed=11,accel=wishLen>0?34:27,targetVX=wishX*maxSpeed,targetVZ=wishZ*maxSpeed,blend=1-Math.exp(-accel*dt);
 player.vx+=(targetVX-player.vx)*blend;player.vz+=(targetVZ-player.vz)*blend;
 if(wishLen===0&&Math.hypot(player.vx,player.vz)<.035){player.vx=0;player.vz=0}
-const speed=Math.hypot(player.vx,player.vz),moveBlend=clamp(speed/maxSpeed,0,1);
-const wanted=cameraYaw+Math.PI;let angle=((wanted-player.facing+Math.PI*3)%(Math.PI*2))-Math.PI;player.facing+=angle*(1-Math.exp(-16*dt));
- player.group.rotation.z=THREE.MathUtils.damp(player.group.rotation.z,THREE.MathUtils.clamp(-mv.x*.12,-.12,.12),8,dt);
+const speed=Math.hypot(player.vx,player.vz),moveBlend=clamp(speed/maxSpeed,0,1),turnBlend=clamp((Math.abs(yawStep/Math.max(dt,.001))-.35)/3.5,0,.34),animationBlend=Math.max(moveBlend,turnBlend);
+const wanted=cameraYaw+Math.PI;let angle=((wanted-player.facing+Math.PI*3)%(Math.PI*2))-Math.PI;player.facing+=angle*(1-Math.exp(-16*dt));const turnRate=yawStep/Math.max(dt,.001),turnLean=THREE.MathUtils.clamp(turnRate*.018,-.1,.1);
+ player.group.rotation.z=THREE.MathUtils.damp(player.group.rotation.z,THREE.MathUtils.clamp(-mv.x*.12-turnLean,-.16,.16),8,dt);
  player.group.rotation.x=THREE.MathUtils.damp(player.group.rotation.x,THREE.MathUtils.clamp(mv.y*.045,-.045,.045),7,dt);
 player.x=clamp(player.x+player.vx*dt,-74,74);player.z=clamp(player.z+player.vz*dt,-50,50);player.group.rotation.y=player.facing;player.group.position.set(player.x,0,player.z);if(speed>.1)portalTransport(player);
 const gaitPhase=gameTime*(10+moveBlend*7);player.group.position.y=.008+Math.max(0,Math.sin(gaitPhase))*.026*moveBlend+Math.sin(gameTime*1.65)*.007*(1-moveBlend);if(player.group.userData.tick)player.group.userData.tick(gameTime,moveBlend);
-if(player.alive){if(player.group.userData.setMoveBlend)player.group.userData.setMoveBlend(moveBlend,dt);else if(player.group.userData.setMoving)player.group.userData.setMoving(moveBlend>.08)}
+if(player.alive){if(player.group.userData.setMoveBlend)player.group.userData.setMoveBlend(animationBlend,dt);else if(player.group.userData.setMoving)player.group.userData.setMoving(animationBlend>.08)}
 if(player.group.userData.assetMixer)player.group.userData.assetMixer.update(dt);if(player.group.userData.wardVisual){player.group.userData.wardVisual.visible=player.ward>0;player.group.userData.wardVisual.rotation.y=gameTime*.55}if(player.group.userData.staffProp){player.group.userData.staffProp.rotation.z=Math.sin(gameTime*1.7)*.035;player.group.userData.staffProp.rotation.x=Math.sin(gameTime*1.2)*.018}
 // Close over-the-shoulder camera with independent aim smoothing.
-let yawDelta=((yaw-cameraYaw+Math.PI*3)%(Math.PI*2))-Math.PI;cameraYaw+=yawDelta*(1-Math.exp(-18*dt));
-cameraPitch+=(pitch-cameraPitch)*(1-Math.exp(-15*dt));cameraAimBlend+=( (aiming?1:0)-cameraAimBlend )*(1-Math.exp(-14*dt));
+cameraPitch+=(pitch-cameraPitch)*(1-Math.exp(-15*dt));cameraAimBlend+=((aiming?1:0)-cameraAimBlend)*(1-Math.exp(-14*dt));
 const target=new THREE.Vector3(player.x,1.82,player.z);
 cameraBack.set(Math.sin(cameraYaw),0,Math.cos(cameraYaw));cameraRight.set(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));
 cameraDesired.copy(target).addScaledVector(cameraBack,THREE.MathUtils.lerp(6.35,4.65,cameraAimBlend)+moveBlend*.35).addScaledVector(cameraRight,THREE.MathUtils.lerp(.82,.56,cameraAimBlend));cameraDesired.y+=2.72-cameraPitch*2.25+moveBlend*.12;
