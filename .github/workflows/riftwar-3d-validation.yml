@@ -83,9 +83,11 @@ jobs:
             args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-webgl', '--disable-dev-shm-usage']
           });
           const runtimeErrors = [];
+          const runtimeLogs = [];
 
           async function boot(page, mobile) {
             page.on('pageerror', error => runtimeErrors.push(error.message));
+            page.on('console', message => { if (['warning', 'error'].includes(message.type())) runtimeLogs.push(message.text()); });
             await page.goto('http://127.0.0.1:4173/?test=1', { waitUntil: 'domcontentloaded' });
             await page.waitForSelector('canvas', { timeout: 30000 });
             await page.waitForTimeout(500);
@@ -103,6 +105,7 @@ jobs:
             await page.locator('#start').click();
             await page.waitForFunction(
               () => document.querySelector('#overlay')?.style.display === 'none',
+              null,
               { timeout: 10000 }
             );
 
@@ -124,8 +127,12 @@ jobs:
 
             await desktop.waitForFunction(
               () => window.__RIFTWAR_TEST__?.snapshot().assetLoaded,
-              { timeout: 10000 }
-            );
+              null,
+              { timeout: 12000 }
+            ).catch(async error => {
+              const state = await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshot());
+              throw new Error('Rigged character failed to initialise: ' + JSON.stringify({ state, runtimeErrors, runtimeLogs, error: error.message }));
+            });
             const initialRig = await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshot());
             if (!initialRig.hasLocomotion || !initialRig.selected.walk && !initialRig.selected.run) {
               throw new Error('Loaded character model has no verified walk/run clip');
@@ -160,7 +167,7 @@ jobs:
             const poseDelta = Math.max(0, ...startPose.legPose.flatMap((leg, i) =>
               leg.map((value, j) => Math.abs(value - (endPose.legPose[i]?.[j] ?? value)))
             ));
-            console.log('Locomotion diagnostics:', JSON.stringify({ initialRig, assetStart, assetEnd, startPose, endPose, runtimeErrors }));
+            console.log('Locomotion diagnostics:', JSON.stringify({ initialRig, assetStart, assetEnd, startPose, endPose, runtimeErrors, runtimeLogs }));
             if (travelled < 0.35) throw new Error('Player did not travel when W was held');
             if (poseDelta < 0.015) throw new Error('Procedural lower-body gait did not animate');
 
@@ -210,6 +217,8 @@ jobs:
             if (runtimeErrors.length) {
               throw new Error('Uncaught browser errors: ' + runtimeErrors.join(' | '));
             }
+            const rigFailures = runtimeLogs.filter(message => /RIFTWAR (rig setup failed|character asset unavailable)/i.test(message));
+            if (rigFailures.length) throw new Error('Character rig fallback was triggered: ' + rigFailures.join(' | '));
             console.log('RIFTWAR desktop and mobile smoke tests passed.');
           } finally {
             await browser.close();
