@@ -136,6 +136,7 @@ jobs:
             await desktop.keyboard.up('w');
 
             const travelled = Math.hypot(endPose.x - startPose.x, endPose.z - startPose.z);
+            console.log('Locomotion diagnostics:', JSON.stringify({ startPose, endPose, runtimeErrors }));
             const poseDelta = Math.max(0, ...startPose.legPose.flatMap((leg, i) =>
               leg.map((value, j) => Math.abs(value - (endPose.legPose[i]?.[j] ?? value)))
             ));
