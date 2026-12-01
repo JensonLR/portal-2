@@ -22,9 +22,9 @@ A free, browser-first 3D fantasy warfare game prototype. The active direction is
 
 ## Controls
 
-**Desktop:** WASD to move, mouse to look, left-click to cast, Q for rift pulse, Space to blink and Shift to raise a ward. E gives contextual feedback near the rifts.
+**Desktop:** WASD to move, mouse to look, hold right-click to aim (the camera shifts to a tighter shoulder view), left-click to cast, Q for rift pulse, Space to blink and Shift to raise a ward. E gives contextual feedback near the rifts.
 
-**Mobile:** virtual joystick to move, drag the right side to look and use the four action buttons. Landscape orientation is recommended.
+**Mobile:** virtual joystick to move, drag the right side to look, tap AIM to toggle the shoulder-aim view and use the four spell/action buttons. Landscape orientation is recommended.
 
 ## Run locally
 
@@ -47,4 +47,4 @@ The browser build uses selected Kenney Mini Dungeon, Nature Kit and Castle Kit m
 
 ## Current status
 
-This is still an early playable vertical slice, not a finished or production-quality game. The latest iteration replaces placeholder actors with animated 3D models, adds environment assets and improves the camera, lighting, atmosphere and combat feedback. It still needs bespoke hero/enemy art, stronger combat design, more intelligent squad behaviour, proper collision and traversal edge cases, map variety, audio design, mobile profiling and repeated playtesting.
+This is still an early playable vertical slice, not a finished or production-quality game. The latest iteration adds a collision-aware over-the-shoulder camera, a tighter aim mode for mouse and touch, locomotion blending during attacks, target-facing and spacing for troops, and a corrected asynchronous character-asset loader. It still needs bespoke hero/enemy art, stronger combat design, more intelligent squad behaviour, proper collision and traversal edge cases, map variety, audio design, mobile profiling and repeated playtesting.
