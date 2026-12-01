@@ -371,7 +371,7 @@ function installFactionModel(group,asset){
  group.userData.playAbility=()=>{playOneShot(abilityAction,.82);beginWizardGesture(group,'ward',!!abilityAction)};
  group.userData.playRift=()=>{playOneShot(riftAction,.86);beginWizardGesture(group,'surge',!!riftAction)};
  group.userData.playBlink=()=>{
-  const a=group.userData.assetActions,dx=a?.lastLocalX||0,dz=a?.lastLocalZ||1;
+  const a=group.userData.assetActions,dx=a?.lastLocalX??0,dz=a?.lastLocalZ??1;
   const action=Math.abs(dx)>Math.abs(dz)?(dx<0?(dodgeLeftAction||jumpAction):(dodgeRightAction||jumpAction)):(dz<-.25?(dodgeBackwardAction||jumpAction):(dodgeForwardAction||jumpAction));
   playOneShot(action,.96);beginWizardGesture(group,'blink',!!action)
  };
