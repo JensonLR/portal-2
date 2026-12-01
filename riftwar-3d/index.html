@@ -99,7 +99,8 @@ for(let i=0;i<26;i++){let x=rand(-14,14),z=rand(-48,48);if(Math.abs(x)<6)continu
 function makeKeep(x,z,team){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const stone=team===1?mats.blue:mats.red;box(g,0,2,0,12,4,12,mats.stone);box(g,0,4.5,0,13,1,13,mats.stoneLight);cylinder(g,0,8,0,4.5,5,7,mats.stone,8);const roof=new THREE.Mesh(new THREE.ConeGeometry(5.4,5,8),stone);roof.position.y=14;roof.castShadow=true;g.add(roof);cylinder(g,0,10.5,0,.7,.7,4,mats.gold,8);sphere(g,0,12.7,0,1.2,team===1?mats.blueGlow:mats.redGlow);for(let i=0;i<4;i++){let a=i*Math.PI/2;cylinder(g,Math.cos(a)*6.1,4.8,Math.sin(a)*6.1,.8,.8,5,mats.stoneLight,6)}return g}
 const blueKeep=makeKeep(-67,0,1),redKeep=makeKeep(67,0,2);
 for(const side of [-1,1])for(const z of [-5,5])makePennant(scene,side*62,7,z,side===-1?1:2,side===-1?0:Math.PI);
-function makeAnchor(x,z,name){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);cylinder(g,0,.45,0,4.8,5.8,.9,mats.stoneLight,8);cylinder(g,0,1.15,0,2.7,3.8,.55,mats.gold,8);const ob=cylinder(g,0,4,0,1.25,2.1,5.5,mats.stone,6);ob.rotation.z=.06;sphere(g,0,7.1,0,.85,mats.blueGlow);ring(g,0,.9,0,5.1,.13,mats.gold);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.1,.45,13,12,1,true),new THREE.MeshBasicMaterial({color:0x6bdcf0,transparent:true,opacity:.09,side:THREE.DoubleSide,depthWrite:false}));beam.position.y=7;g.add(beam);const labelSprite=makeLabel(name);labelSprite.position.set(0,10,0);g.add(labelSprite);return{group:g,x,z,name,owner:0,progress:0,beam}}
+function makeAnchor(x,z,name){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);cylinder(g,0,.45,0,4.8,5.8,.9,mats.stoneLight,8);cylinder(g,0,1.15,0,2.7,3.8,.55,mats.gold,8);const ob=cylinder(g,0,4,0,1.25,2.1,5.5,mats.stone,6);ob.rotation.z=.06;sphere(g,0,7.1,0,.85,mats.blueGlow);ring(g,0,.9,0,5.1,.13,mats.gold);
+ for(let i=0;i<4;i++){const a=i*Math.PI/2+.35;const shard=new THREE.Mesh(new THREE.OctahedronGeometry(.72,1),new THREE.MeshStandardMaterial({color:0x4e8f9b,metalness:.25,roughness:.28,emissive:0x16404b,emissiveIntensity:.65,transparent:true,opacity:.92}));shard.position.set(Math.cos(a)*3.3,1.35,Math.sin(a)*3.3);shard.scale.set(.65,1.8,.65);shard.rotation.z=.22*Math.cos(a);g.add(shard)}const beam=new THREE.Mesh(new THREE.CylinderGeometry(.1,.45,13,12,1,true),new THREE.MeshBasicMaterial({color:0x6bdcf0,transparent:true,opacity:.09,side:THREE.DoubleSide,depthWrite:false}));beam.position.y=7;g.add(beam);const labelSprite=makeLabel(name);labelSprite.position.set(0,10,0);g.add(labelSprite);return{group:g,x,z,name,owner:0,progress:0,beam}}
 function makeLabel(text){const c=document.createElement('canvas');c.width=256;c.height=64;const q=c.getContext('2d');q.fillStyle='#e9dfc7';q.font='bold 24px Georgia';q.textAlign='center';q.fillText(text.toUpperCase(),128,42);const tx=new THREE.CanvasTexture(c);const m=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthWrite:false}));m.scale.set(8,2,1);return m}
 const anchors=[makeAnchor(-25,-20,'Ashen Gate'),makeAnchor(0,0,'Crownfall'),makeAnchor(25,20,'Thornwatch')];
 function makePortal(x,z,rot){const g=new THREE.Group();g.position.set(x,4,z);g.rotation.y=rot;scene.add(g);const rim=new THREE.Mesh(new THREE.TorusGeometry(3.15,.34,16,64),mats.gold);rim.castShadow=true;g.add(rim);const inner=new THREE.Mesh(new THREE.CircleGeometry(2.86,64),new THREE.MeshBasicMaterial({color:0x071a25}));inner.position.z=.04;g.add(inner);const glow=new THREE.PointLight(0x5edbf2,18,22);glow.position.set(0,0,1.2);g.add(glow);const sigils=new THREE.Group();for(let i=0;i<8;i++){let a=i/8*Math.PI*2;let s=box(sigils,Math.cos(a)*3.65,Math.sin(a)*3.65,.03,.22,.7,.16,mats.blueGlow,a);s.rotation.z=a}g.add(sigils);return{group:g,inner,rim,glow,x,z,rot,render:null}}
@@ -139,6 +140,24 @@ function installFactionModel(group,asset){
  model.scale.setScalar(scale);model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
  model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;if(o.material)o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone()}});
  for(const child of [...group.children])child.visible=false;group.add(model);
+ if(group===player.group){
+  group.userData.heroAdornment?.parent?.remove(group.userData.heroAdornment);
+  const regalia=new THREE.Group();
+  const staff=new THREE.Group();staff.position.set(.78,0,.16);
+  cylinder(staff,0,1.25,0,.055,.085,2.55,mats.gold,10);
+  cylinder(staff,0,2.42,0,.13,.16,.2,mats.iron,10);
+  sphere(staff,0,2.72,0,.24,mats.blueGlow,14);
+  const orbit=new THREE.Mesh(new THREE.TorusGeometry(.34,.035,8,32),new THREE.MeshBasicMaterial({color:0x9beeff,transparent:true,opacity:.9,blending:THREE.AdditiveBlending}));
+  orbit.position.y=2.72;orbit.rotation.x=.8;staff.add(orbit);
+  regalia.add(staff);
+  const mantle=new THREE.Mesh(new THREE.ConeGeometry(.76,1.45,7,1,true),new THREE.MeshStandardMaterial({color:0x173b50,roughness:.72,side:THREE.DoubleSide}));
+  mantle.position.set(0,1.08,-.38);mantle.rotation.x=-.16;regalia.add(mantle);
+  const crest=new THREE.Mesh(new THREE.OctahedronGeometry(.25,1),new THREE.MeshStandardMaterial({color:0xd8bd78,metalness:.55,roughness:.3,emissive:0x57421d,emissiveIntensity:.5}));
+  crest.position.set(0,2.58,.04);regalia.add(crest);
+  const shoulder=new THREE.Mesh(new THREE.TorusGeometry(.58,.07,8,32),new THREE.MeshStandardMaterial({color:0xb99858,metalness:.65,roughness:.32}));
+  shoulder.position.set(0,1.82,0);shoulder.rotation.x=Math.PI/2;shoulder.scale.set(1,.72,1);regalia.add(shoulder);
+  group.add(regalia);group.userData.heroAdornment=regalia;
+ }
  const mixer=new THREE.AnimationMixer(model),clips=asset.animations||[];
  const score=(clip,terms)=>terms.reduce((n,re)=>n+(re.test(clip.name)?1:0),0);
  const idle=clips.slice().sort((a,b)=>score(b,[/idle/i,/stand/i,/breath/i])-score(a,[/idle/i,/stand/i,/breath/i]))[0]||clips[0];
