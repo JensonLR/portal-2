@@ -304,7 +304,7 @@ let yawDelta=((yaw-cameraYaw+Math.PI*3)%(Math.PI*2))-Math.PI;cameraYaw+=yawDelta
 cameraPitch+=(pitch-cameraPitch)*(1-Math.exp(-15*dt));cameraAimBlend+=( (aiming?1:0)-cameraAimBlend )*(1-Math.exp(-14*dt));
 const target=new THREE.Vector3(player.x,1.82,player.z);
 cameraBack.set(Math.sin(cameraYaw),0,Math.cos(cameraYaw));cameraRight.set(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));
-cameraDesired.copy(target).addScaledVector(cameraBack,THREE.MathUtils.lerp(6.35,4.65,cameraAimBlend)+moveBlend*.35).addScaledVector(cameraRight,THREE.MathUtils.lerp(-.78,-.52,cameraAimBlend));cameraDesired.y+=2.72-cameraPitch*2.25+moveBlend*.12;
+cameraDesired.copy(target).addScaledVector(cameraBack,THREE.MathUtils.lerp(6.35,4.65,cameraAimBlend)+moveBlend*.35).addScaledVector(cameraRight,THREE.MathUtils.lerp(.82,.56,cameraAimBlend));cameraDesired.y+=2.72-cameraPitch*2.25+moveBlend*.12;
 cameraLookTarget.copy(target).addScaledVector(cameraBack,-1.35);cameraLookTarget.y+=.18+cameraPitch*1.55;
 cameraShake=Math.max(0,cameraShake-dt*2.4);damageFlash=Math.max(0,damageFlash-dt*2.6);
 camera.position.lerp(cameraDesired,1-Math.exp(-dt*13));
