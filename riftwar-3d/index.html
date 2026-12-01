@@ -188,10 +188,11 @@ function installFactionModel(group,asset){
   group.userData.heroAdornment?.parent?.remove(group.userData.heroAdornment);
   const regalia=new THREE.Group();
   const staff=new THREE.Group();staff.position.set(.78,0,.16);
-  cylinder(staff,0,1.25,0,.055,.085,2.55,mats.gold,10);
+  cylinder(staff,0,1.25,0,.055,.07,2.55,mats.bark,10);
+  cylinder(staff,0,.2,0,.09,.1,.16,mats.gold,10);cylinder(staff,0,2.3,0,.09,.1,.16,mats.gold,10);
   cylinder(staff,0,2.42,0,.13,.16,.2,mats.iron,10);
-  const staffGem=new THREE.Mesh(new THREE.OctahedronGeometry(.29,1),mats.blueGlow);staffGem.position.y=2.72;staff.add(staffGem);const staffHeart=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),new THREE.MeshBasicMaterial({color:0xf1ffff}));staffHeart.position.y=2.72;staff.add(staffHeart);
-  for(let i=0;i<3;i++){const crystal=new THREE.Mesh(new THREE.TetrahedronGeometry(.13,0),new THREE.MeshBasicMaterial({color:0xc4f8ff,transparent:true,opacity:.92,blending:THREE.AdditiveBlending}));crystal.position.set(Math.cos(i*2.094)*.28,2.72+Math.sin(i*2.094)*.28,0);crystal.rotation.set(i*.7,i*1.3,i*.4);staff.add(crystal)}
+  const staffGem=new THREE.Mesh(new THREE.OctahedronGeometry(.29,1),mats.blueGlow);staffGem.position.y=2.72;staff.add(staffGem);staff.userData.gem=staffGem;const staffHeart=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),new THREE.MeshBasicMaterial({color:0xf1ffff}));staffHeart.position.y=2.72;staff.add(staffHeart);staff.userData.heart=staffHeart;staff.userData.shards=[];
+  for(let i=0;i<3;i++){const crystal=new THREE.Mesh(new THREE.TetrahedronGeometry(.13,0),new THREE.MeshBasicMaterial({color:0xc4f8ff,transparent:true,opacity:.92,blending:THREE.AdditiveBlending}));crystal.position.set(Math.cos(i*2.094)*.28,2.72+Math.sin(i*2.094)*.28,0);crystal.rotation.set(i*.7,i*1.3,i*.4);staff.add(crystal);staff.userData.shards.push(crystal)}
   regalia.add(staff);group.userData.staffProp=staff;
   const mantle=new THREE.Mesh(new THREE.ConeGeometry(.76,1.45,7,1,true),new THREE.MeshStandardMaterial({color:0x173b50,roughness:.72,side:THREE.DoubleSide}));
   mantle.position.set(0,1.08,-.38);mantle.rotation.x=-.16;regalia.add(mantle);
@@ -319,7 +320,7 @@ const wanted=wishLen>.16?Math.atan2(wishX,wishZ):cameraYaw+Math.PI;let angle=((w
 player.x=clamp(player.x+player.vx*dt,-74,74);player.z=clamp(player.z+player.vz*dt,-50,50);player.group.rotation.y=player.facing;player.group.position.set(player.x,0,player.z);if(speed>.1)portalTransport(player);
 const gaitPhase=gameTime*(10+moveBlend*7);player.group.position.y=0;if(player.group.userData.tick)player.group.userData.tick(gameTime,moveBlend);
 if(player.alive){if(player.group.userData.setMoveBlend)player.group.userData.setMoveBlend(animationBlend,dt);else if(player.group.userData.setMoving)player.group.userData.setMoving(animationBlend>.08)}
-clearWizardGesturePose(player.group);if(player.group.userData.assetMixer)player.group.userData.assetMixer.update(dt);updateWizardGesture(player.group,dt);if(player.group.userData.wardVisual){player.group.userData.wardVisual.visible=player.ward>0;player.group.userData.wardVisual.rotation.y=Math.sin(gameTime*2.1)*.025}if(player.group.userData.staffProp){player.group.userData.staffProp.rotation.z=Math.sin(gameTime*1.7)*.035;player.group.userData.staffProp.rotation.x=Math.sin(gameTime*1.2)*.018}
+clearWizardGesturePose(player.group);if(player.group.userData.assetMixer)player.group.userData.assetMixer.update(dt);updateWizardGesture(player.group,dt);if(player.group.userData.wardVisual){player.group.userData.wardVisual.visible=player.ward>0;player.group.userData.wardVisual.rotation.y=Math.sin(gameTime*2.1)*.025}if(player.group.userData.staffProp){const staff=player.group.userData.staffProp;staff.rotation.z=Math.sin(gameTime*1.7)*.035;staff.rotation.x=Math.sin(gameTime*1.2)*.018;const pulse=1+Math.sin(gameTime*4.8)*.085;if(staff.userData.gem){staff.userData.gem.scale.setScalar(pulse);staff.userData.gem.rotation.set(gameTime*.45,gameTime*.8,gameTime*.3)}if(staff.userData.heart)staff.userData.heart.scale.setScalar(1+Math.sin(gameTime*7)*.13);staff.userData.shards?.forEach((shard,i)=>{const a=gameTime*1.45+i*Math.PI*2/3;shard.position.set(Math.cos(a)*.31,2.72+Math.sin(a)*.29,Math.sin(a*1.7)*.09);shard.rotation.set(a*.8,a*1.2,a)})}
 // Close over-the-shoulder camera with independent aim smoothing.
 cameraPitch+=(pitch-cameraPitch)*(1-Math.exp(-15*dt));cameraAimBlend+=((aiming?1:0)-cameraAimBlend)*(1-Math.exp(-14*dt));
 const target=new THREE.Vector3(player.x,1.82,player.z);
