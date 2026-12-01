@@ -26,8 +26,9 @@ This release is intentionally offline/single-player. Online multiplayer, matchma
 - [x] Reinforcements with difficulty-aware pacing and enemy strength.
 - [x] Arc Bolt, Rift Pulse, Blink and Aegis abilities.
 - [x] Paired rift traversal for the player, troops and projectiles.
-- [ ] Meaningful contextual interaction at each rift and objective, not just informational toasts.
-- [ ] More deliberate AI squad behaviour: focus fire, retreat, regroup and role-aware target selection.
+- [x] Contextual E interactions: channel enemy/neutral anchors, restore at friendly anchors, transit through paired rifts and strike/stabilise exposed Sanctum Hearts.
+- [x] Shared squad focus targets, nearest-threat fallback, knight melee engagement and ranged-unit spacing/retreat.
+- [ ] Coordinated flanking, regrouping, support behaviour and formation orders.
 - [ ] Clear, fair spawn protection and player respawn feedback.
 - [ ] Full match balance pass across all four difficulties.
 - [ ] Win/loss conditions verified through complete matches rather than only unit tests.
@@ -39,10 +40,12 @@ This release is intentionally offline/single-player. Online multiplayer, matchma
 - [x] Rigged and procedural planted-foot regression checks.
 - [x] Soft contact shadows for every actor and reduced NPC shadow cost on mobile.
 - [x] Procedural combat sound effects and ambient drone.
-- [ ] Original authored music and layered battlefield ambience.
+- [x] Original adaptive procedural ambient score, battlefield wind layer and synthesized combat effects.
+- [ ] Authored multi-track soundtrack and bespoke faction/region ambience.
 - [ ] Additional combat telegraphs, readable hit confirmations and enemy attack anticipation.
 - [ ] Full visual consistency pass for character silhouettes, VFX, materials, environment dressing and UI.
-- [ ] Loading screen with real asset progress and recoverable asset-failure messaging.
+- [x] Live character-asset progress indicator and articulated fallback when downloads fail.
+- [ ] Full-screen loading/transition presentation and explicit retry controls for failed external assets.
 - [ ] Final camera, animation timing and impact tuning from visual playtesting.
 
 ### Technical quality
@@ -52,7 +55,8 @@ This release is intentionally offline/single-player. Online multiplayer, matchma
 - [x] Rigged and procedural foot-plant regression tests.
 - [x] Live AI gait regression test.
 - [x] Pause, settings, difficulty, guide, result-summary and profile-persistence tests.
-- [ ] Collision and navigation around all significant scenery.
+- [x] Basic player/troop collision against trees, rocks and fortress footprints; projectiles are blocked by trees, rocks and keeps.
+- [ ] Full navigation/pathfinding around all significant scenery and portal-aware route planning.
 - [ ] Portal edge-case tests for repeated traversal, projectiles, actors, and camera orientation.
 - [ ] Real-device mobile testing at small phone and tablet sizes, including thermal/performance checks.
 - [ ] Browser compatibility pass for Chrome, Edge, Firefox and Safari.
