@@ -243,7 +243,7 @@ const moteGeo=new THREE.BufferGeometry(),moteCount=isMobile?150:320,motePosition
 function assignAnchor(u){let best=null,bestScore=Infinity;for(const a of anchors){if(a.owner===u.team)continue;let assigned=0,pressure=0;for(const other of allTroops){if(other===u||!other.alive)continue;const d=Math.hypot(other.x-a.x,other.z-a.z);if(other.team===u.team&&other.targetAnchor===a)assigned++;else if(other.team!==u.team&&d<11)pressure++}const distance=Math.hypot(u.x-a.x,u.z-a.z),score=distance+assigned*11-pressure*3+(a.owner===0?0:-2);if(score<bestScore){bestScore=score;best=a}}u.targetAnchor=best}
 function spawn(team,x,z,kind='soldier'){const g=humanoid(team,kind);scene.add(g);const u={group:g,x,z,hp:kind==='knight'?105:58,max:kind==='knight'?105:58,team,kind,fire:rand(.3,1.2),speed:kind==='knight'?4.3:5.2,alive:true,hit:0,targetAnchor:null,deathTimer:0,deathDuration:1.15,fallbackDeath:false};g.position.set(x,0,z);(team===1?allies:enemies).push(u);allTroops.push(u);assignAnchor(u);return u}
 for(let i=0;i<5;i++){spawn(1,-51+rand(-3,3),-12+i*6,i===0?'knight':'soldier');spawn(2,51+rand(-3,3),-12+i*6,i===0?'knight':'soldier')}
-// Real rigged Kenney characters replace the greybox silhouettes once loaded. Procedural actors remain as a safe fallback.
+// Full-rig KayKit fantasy characters replace the greybox silhouettes once loaded. Procedural IK remains as a safe fallback.
 const characterLoader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const factionModels={1:{},2:{}},characterAssetCache=new Map();
 const playerModelUrl='https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/main/addons/kaykit_character_pack_adventures/Characters/gltf/Mage.glb';
