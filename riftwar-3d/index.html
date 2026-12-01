@@ -174,6 +174,16 @@ function installFactionModel(group,asset){
  model.scale.setScalar(scale);model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
  model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;if(o.material)o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone()}});
  for(const child of [...group.children])child.visible=false;group.add(model);
+ if(group.userData.kind==='knight'){
+  const armour=new THREE.Group(),shieldShape=new THREE.Shape();shieldShape.moveTo(-.28,.48);shieldShape.lineTo(.28,.48);shieldShape.lineTo(.24,-.18);shieldShape.lineTo(0,-.52);shieldShape.lineTo(-.24,-.18);shieldShape.closePath();
+  const shield=new THREE.Mesh(new THREE.ExtrudeGeometry(shieldShape,{depth:.09,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.035,bevelThickness:.035}),mats.iron);shield.position.set(-.82,1.38,.38);shield.rotation.y=-.12;armour.add(shield);
+  const boss=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),mats.gold);boss.position.set(-.82,1.12,.49);armour.add(boss);
+  const blade=new THREE.Mesh(new THREE.BoxGeometry(.11,1.22,.12),mats.silver);blade.position.set(.68,1.22,.18);blade.rotation.z=-.12;armour.add(blade);
+  const guard=new THREE.Mesh(new THREE.BoxGeometry(.42,.1,.18),mats.gold);guard.position.set(.68,.72,.18);guard.rotation.z=-.12;armour.add(guard);
+  const pauldron=new THREE.Mesh(new THREE.SphereGeometry(.36,10,8),mats.iron);pauldron.position.set(.48,1.92,0);pauldron.scale.set(1,.72,1);armour.add(pauldron);
+  const crest=new THREE.Mesh(new THREE.ConeGeometry(.17,.52,5),group.userData.team===1?mats.blueGlow:mats.redGlow);crest.position.set(0,2.82,-.02);armour.add(crest);
+  group.add(armour);
+ }
  if(group===player.group){
   group.userData.heroAdornment?.parent?.remove(group.userData.heroAdornment);
   const regalia=new THREE.Group();
@@ -197,7 +207,7 @@ function installFactionModel(group,asset){
  const idle=clips.slice().sort((a,b)=>score(b,[/idle/i,/stand/i,/breath/i])-score(a,[/idle/i,/stand/i,/breath/i]))[0]||clips[0];
  const locomotion=clips.slice().sort((a,b)=>score(b,[/walk/i,/run/i,/move/i])-score(a,[/walk/i,/run/i,/move/i]))[0]||idle;
  const attackTerms=group===player.group?[/cast/i,/spell/i,/shoot/i,/attack/i,/staff/i]:group.userData.kind==='knight'?[/attack/i,/slash/i,/sword/i,/swing/i,/melee/i]:[/shoot/i,/attack/i,/cast/i,/bow/i];
- const attackClip=clips.filter(c=>c!==idle&&c!==locomotion).sort((a,b)=>score(b,attackTerms)-score(a,attackTerms))[0];
+ const attackClip=clips.filter(c=>c!==idle&&c!==locomotion&&score(c,attackTerms)>0).sort((a,b)=>score(b,attackTerms)-score(a,attackTerms))[0];
  const idleAction=idle?mixer.clipAction(idle):null,walkAction=locomotion?mixer.clipAction(locomotion):idleAction,attackAction=attackClip?mixer.clipAction(attackClip):null;
  if(attackAction){attackAction.setLoop(THREE.LoopOnce,1);attackAction.clampWhenFinished=true}
  if(idleAction){idleAction.play();idleAction.setEffectiveWeight(1)}
