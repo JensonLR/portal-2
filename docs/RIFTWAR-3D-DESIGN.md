@@ -69,24 +69,26 @@ Future classes: Artificer, Spellblade, Riftkeeper, Warlock, Grave Seer and Wyrdk
 - Portal view rendering is a first implementation; it needs clipping planes, correct portal frustum handling, recursion safeguards and extensive edge-case testing.
 - Projectile transfer currently uses a simplified portal velocity flip; robust collision, full orientation and velocity transforms, and edge-case handling remain.
 - Touch controls need real-device testing, especially camera look and action reachability.
-- Combat has procedural synthesized effects, but there is no authored soundtrack or environmental soundscape, settings, remappable controls, tutorial, save data, multiplayer or match-making.
+- Combat currently uses procedural synthesized effects and an ambient drone. The release shell now includes a field guide, pause menu, persistent audio/look/graphics/camera-impact settings, four difficulty presets, match timer, ability readiness HUD, Sanctum health display, match result summary and local career profile. Authored soundtrack, remappable controls and deeper accessibility options remain.
 - No authored map variants, destructible environments, interactive siege mechanics or Wyrdkin encounters; static trebuchet props are currently set dressing.
 - Visual quality is a procedural prototype and not yet the final art target.
 
 ### Roadmap
-**0 — 3D proof:** playable third-person battlefield, three capture points, bots, combat, linked portals. Current milestone.
+**0 — 3D proof:** playable third-person battlefield, three capture points, bots, combat, linked portals. Complete as a technical proof.
 
-**1 — combat feel:** robust hit feedback, stagger, melee, class ability kits, telegraphs, cooldown UX, target selection, better squad AI and spawn flow.
+**1 — release shell:** title flow, field guide, pause/resume/restart, persistent settings, difficulty selection, live ability/siege HUD, match results and local career profile. Implemented; regression coverage in progress.
 
-**2 — portal engineering:** proper portal clipping, camera transforms, recursion management, projectile/object traversal, placement rules, momentum preservation and enemy counterplay.
+**2 — combat feel:** robust hit feedback, stagger, melee, class ability kits, telegraphs, cooldown UX, target selection, better squad AI and spawn flow.
 
-**3 — visual production:** replace procedural characters with original rigged models, animation sets, original VFX, environment kits, materials, decals, UI art and lighting pass.
+**3 — portal engineering:** proper portal clipping, camera transforms, recursion management, projectile/object traversal, placement rules, momentum preservation and enemy counterplay.
 
-**4 — battlefield depth:** siege equipment, destructible gates, Wyrdkin neutral events, multiple maps, match variants, reinforcements and map-specific mechanics.
+**4 — visual production:** replace procedural characters with original rigged models, animation sets, original VFX, environment kits, materials, decals, UI art and lighting pass.
 
-**5 — content and polish:** tutorial, class selection, progression, sound/music, accessibility, settings, mobile optimisation and performance budgets.
+**5 — battlefield depth:** siege equipment, destructible gates, Wyrdkin neutral events, multiple maps, match variants, reinforcements and map-specific mechanics.
 
-**6 — multiplayer feasibility:** only after the offline combat is genuinely fun. Evaluate authoritative simulation, networked portal traversal, interpolation, prediction and hosting.
+**6 — content and polish:** tutorial, class selection, progression, sound/music, accessibility, settings, mobile optimisation and performance budgets.
+
+**7 — multiplayer feasibility:** only after the offline combat is genuinely fun. Evaluate authoritative simulation, networked portal traversal, interpolation, prediction and hosting.
 
 ### Technical principles
 - Keep the browser build self-contained until it outgrows a single HTML file; then split simulation, rendering, entities, combat, portals, input and UI into modules.
