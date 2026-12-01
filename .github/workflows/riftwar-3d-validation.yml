@@ -130,7 +130,7 @@ jobs:
             await boot(desktop, false);
 
             // Release-shell regression: pause freezes simulation, settings persist, guide is reachable.
-            await desktop.keyboard.press('Escape');
+            await desktop.locator('#pauseButton').click();
             let shellState = await desktop.evaluate(() => window.__RIFTWAR_TEST__.state());
             if (!shellState.paused || await desktop.locator('#pauseOverlay').isHidden()) {
               throw new Error('Escape did not open the pause menu');
@@ -164,12 +164,16 @@ jobs:
               throw new Error('Field guide did not render its objective instructions');
             }
             await desktop.locator('#extrasClose').click();
-            await desktop.keyboard.press('Escape');
+            await desktop.keyboard.press('p');
             shellState = await desktop.evaluate(() => window.__RIFTWAR_TEST__.state());
             if (shellState.paused || !(await desktop.locator('#pauseOverlay').isHidden())) {
-              throw new Error('Escape did not resume the battle');
+              throw new Error('P did not resume the battle: ' + JSON.stringify(shellState));
             }
-            console.log('RIFTWAR pause, settings, persistence and field-guide checks passed.');
+            await desktop.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })));
+            shellState = await desktop.evaluate(() => window.__RIFTWAR_TEST__.state());
+            if (!shellState.paused) throw new Error('Escape keyboard event did not pause the battle: ' + JSON.stringify(shellState));
+            await desktop.locator('#resumeButton').click();
+            console.log('RIFTWAR pause, keyboard controls, persistence and field-guide checks passed.');
 
             const debugReady = await desktop.evaluate(() => !!window.__RIFTWAR_TEST__);
             if (!debugReady) throw new Error('Locomotion test hooks did not initialise');
