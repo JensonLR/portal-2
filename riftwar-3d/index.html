@@ -318,13 +318,15 @@ function installFactionModel(group,asset){
  const mixer=new THREE.AnimationMixer(model),clips=Array.isArray(asset.animations)?asset.animations:[];
  const clipName=clip=>(clip.name||'').toLowerCase().replace(/[^a-z0-9]+/g,'_');
  const findClip=pattern=>clips.find(c=>pattern.test(clipName(c)))||null;
- const idle=findClip(/idle|stand|breath/)||clips[0]||null;
- const walkClip=findClip(/walk/);
- const runClip=findClip(/run|sprint/);
+ const isMage=group===player.group,isKnight=group.userData.kind==='knight';
+ const idle=isMage?(findClip(/spellcasting/)||findClip(/unarmed_idle|^idle$/)||clips[0]||null):isKnight?(findClip(/2h_melee_idle/)||findClip(/^idle$/)||clips[0]||null):(findClip(/1h_ranged_aiming/)||findClip(/unarmed_idle|^idle$/)||clips[0]||null);
+ const walkClip=findClip(/walking_a/)||findClip(/walking_b/)||findClip(/walking_c/)||findClip(/walk/);
+ const runClip=findClip(/running_a/)||findClip(/running_b/)||findClip(/sprint|run/);
  const locomotion=walkClip||runClip;
+ const backwardClip=findClip(/walking_backwards/),strafeLeftClip=findClip(/running_strafe_left/),strafeRightClip=findClip(/running_strafe_right/);
  const legBones=[],footBones=[],allBoneNames=[];
  model.traverse(o=>{if(o.isBone)allBoneNames.push(o.name);if(o.isBone&&/(leg|thigh|calf|shin|foot|ankle|knee)/i.test(o.name))legBones.push(o);if(o.isBone&&/(foot|ankle)/i.test(o.name))footBones.push(o)});
- const diagnostics={mode:'asset',reason:null,clipNames:clips.map(c=>c.name),selected:{idle:idle?.name||null,walk:walkClip?.name||null,run:runClip?.name||null},hasLocomotion:!!locomotion,legBoneNames:legBones.map(b=>b.name),footBoneNames:footBones.map(b=>b.name),boneNames:allBoneNames,legBones,footBones};
+ const diagnostics={mode:'asset',reason:null,clipNames:clips.map(c=>c.name),selected:{idle:idle?.name||null,walk:walkClip?.name||null,run:runClip?.name||null,backward:backwardClip?.name||null,strafeLeft:strafeLeftClip?.name||null,strafeRight:strafeRightClip?.name||null},hasLocomotion:!!locomotion,legBoneNames:legBones.map(b=>b.name),footBoneNames:footBones.map(b=>b.name),boneNames:allBoneNames,legBones,footBones};
  group.userData.animationDiagnostics=diagnostics;group.userData.assetModel=model;
  if(!locomotion||!legBones.length){
   diagnostics.mode='procedural';diagnostics.reason=!locomotion?'No verified walk/run clip in loaded model':'No identifiable lower-body bones';
@@ -345,40 +347,67 @@ function installFactionModel(group,asset){
   return upper.tracks.length?THREE.AnimationUtils.makeClipAdditive(upper,0,idle):null;
  };
  const upperAction=clip=>{const additive=upperBodyClip(clip);if(!additive)return null;additive.blendMode=THREE.AdditiveAnimationBlendMode;return mixer.clipAction(additive)};
- const attackTerms=group===player.group?/(holding_right_shoot|holding_left_shoot|cast|spell|shoot|attack|staff)/:group.userData.kind==='knight'?/(attack|slash|sword|swing|melee)/:/(shoot|attack|cast|bow)/;
- const attackClip=(group===player.group?findClip(/holding_right_shoot/)||findClip(/holding_left_shoot/):null)||findClip(attackTerms);
- const holdClip=findClip(/holding_right/),deathClip=findClip(/die|death/),abilityClip=findClip(/holding_both_shoot|ability|spell|cast|magic/),jumpClip=findClip(/jump/),hitClip=findClip(/hit|hurt|stagger/);
- const idleAction=idle?mixer.clipAction(idle):null;
- const walkAction=mixer.clipAction(locomotion),runAction=walkClip&&runClip?mixer.clipAction(runClip):null;
- const attackAction=upperAction(attackClip),holdAction=upperAction(holdClip),abilityAction=upperAction(abilityClip),hitAction=upperAction(hitClip);
- const deathAction=deathClip?mixer.clipAction(deathClip):null,jumpAction=jumpClip?mixer.clipAction(jumpClip):null;
- for(const action of [attackAction,abilityAction,hitAction,deathAction,jumpAction])if(action){action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true}
+ const attackClip=isMage?(findClip(/spellcast_shoot/)||findClip(/spellcast_raise/)||findClip(/1h_ranged_shooting/)):(isKnight?(findClip(/2h_melee_attack_slice/)||findClip(/2h_melee_attack_chop/)||findClip(/1h_melee_attack_slice/)):(findClip(/1h_ranged_shooting/)||findClip(/1h_ranged_shoot/)));
+ const abilityClip=isMage?findClip(/spellcast_raise/):(isKnight?findClip(/block_attack|block_hit/):findClip(/1h_ranged_reload/));
+ const riftClip=isMage?(findClip(/spellcast_long/)||abilityClip):abilityClip;
+ const jumpClip=findClip(/jump_full_short/)||findClip(/jump_full_long/)||findClip(/jump_start/);
+ const dodgeForwardClip=findClip(/dodge_forward/),dodgeBackwardClip=findClip(/dodge_backward/),dodgeLeftClip=findClip(/dodge_left/),dodgeRightClip=findClip(/dodge_right/);
+ const hitClipA=findClip(/hit_a/),hitClipB=findClip(/hit_b/)||hitClipA,deathClipA=findClip(/death_a/)||findClip(/death/),deathClipB=findClip(/death_b/)||deathClipA;
+ const blockClip=findClip(/block_hit|blocking/),cheerClip=findClip(/cheer/),interactClip=findClip(/interact/);
+ const idleAction=idle?mixer.clipAction(idle):null,walkAction=mixer.clipAction(locomotion),runAction=walkClip&&runClip?mixer.clipAction(runClip):null;
+ const backwardAction=backwardClip?mixer.clipAction(backwardClip):null,strafeLeftAction=strafeLeftClip?mixer.clipAction(strafeLeftClip):null,strafeRightAction=strafeRightClip?mixer.clipAction(strafeRightClip):null;
+ const attackAction=upperAction(attackClip),abilityAction=upperAction(abilityClip),riftAction=upperAction(riftClip),hitActionA=upperAction(hitClipA),hitActionB=upperAction(hitClipB),blockAction=upperAction(blockClip);
+ const jumpAction=jumpClip?mixer.clipAction(jumpClip):null,dodgeForwardAction=dodgeForwardClip?mixer.clipAction(dodgeForwardClip):null,dodgeBackwardAction=dodgeBackwardClip?mixer.clipAction(dodgeBackwardClip):null,dodgeLeftAction=dodgeLeftClip?mixer.clipAction(dodgeLeftClip):null,dodgeRightAction=dodgeRightClip?mixer.clipAction(dodgeRightClip):null;
+ const deathActionA=deathClipA?mixer.clipAction(deathClipA):null,deathActionB=deathClipB&&deathClipB!==deathClipA?mixer.clipAction(deathClipB):deathActionA,cheerAction=cheerClip?mixer.clipAction(cheerClip):null,interactAction=interactClip?mixer.clipAction(interactClip):null;
+ const oneShots=[attackAction,abilityAction,riftAction,hitActionA,hitActionB,blockAction,jumpAction,dodgeForwardAction,dodgeBackwardAction,dodgeLeftAction,dodgeRightAction,cheerAction,interactAction].filter(Boolean);
+ for(const action of oneShots.concat([deathActionA,deathActionB]).filter(Boolean)){action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true}
+ diagnostics.selected={...diagnostics.selected,attack:attackClip?.name||null,ability:abilityClip?.name||null,rift:riftClip?.name||null,jump:jumpClip?.name||null,dodgeForward:dodgeForwardClip?.name||null,dodgeBackward:dodgeBackwardClip?.name||null,dodgeLeft:dodgeLeftClip?.name||null,dodgeRight:dodgeRightClip?.name||null,hitA:hitClipA?.name||null,hitB:hitClipB?.name||null,death:deathClipA?.name||null,block:blockClip?.name||null,cheer:cheerClip?.name||null,interact:interactClip?.name||null};
  if(idleAction){idleAction.play();idleAction.setEffectiveWeight(1)}
- walkAction.play();walkAction.setEffectiveWeight(0);if(runAction){runAction.play();runAction.setEffectiveWeight(0)}
- if(holdAction){holdAction.play();holdAction.setEffectiveWeight(.16)}
+ for(const action of [walkAction,runAction,backwardAction,strafeLeftAction,strafeRightAction])if(action){action.play();action.setEffectiveWeight(0)}
  group.userData.assetMixer=mixer;
- group.userData.assetActions={idle:idleAction,walk:walkAction,run:runAction,attack:attackAction,ability:abilityAction,jump:jumpAction,hold:holdAction,death:deathAction,hit:hitAction,moveBlend:0};
- const playOneShot=(action,weight=.82)=>{const a=group.userData.assetActions;if(!a||!action)return;[a.attack,a.ability,a.jump,a.hit].filter(x=>x&&x!==action).forEach(x=>x.fadeOut(.1));action.reset().setEffectiveWeight(weight).fadeIn(.1).play()};
- group.userData.playAttack=()=>{playOneShot(attackAction,.88);beginWizardGesture(group,'cast',!!attackAction)};
+ group.userData.assetActions={idle:idleAction,walk:walkAction,run:runAction,back:backwardAction,strafeLeft:strafeLeftAction,strafeRight:strafeRightAction,attack:attackAction,ability:abilityAction,rift:riftAction,jump:jumpAction,dodgeForward:dodgeForwardAction,dodgeBackward:dodgeBackwardAction,dodgeLeft:dodgeLeftAction,dodgeRight:dodgeRightAction,hit:hitActionA,hitAlt:hitActionB,block:blockAction,death:deathActionA,deathAlt:deathActionB,cheer:cheerAction,interact:interactAction,moveBlend:0,moveMode:'forward',lastLocalX:0,lastLocalZ:1,oneShots};
+ const playOneShot=(action,weight=.82)=>{const a=group.userData.assetActions;if(!a||!action)return;oneShots.filter(x=>x!==action).forEach(x=>x.fadeOut(.1));action.reset().setEffectiveWeight(weight).fadeIn(.1).play();a.lastOneShot=action.getClip().name};
+ group.userData.playAttack=()=>{playOneShot(attackAction,.88);beginWizardGesture(group,isMage?'cast':'strike',!!attackAction)};
  group.userData.playAbility=()=>{playOneShot(abilityAction,.82);beginWizardGesture(group,'ward',!!abilityAction)};
- group.userData.playRift=()=>{playOneShot(abilityAction,.82);beginWizardGesture(group,'surge',!!abilityAction)};
- group.userData.playBlink=()=>{playOneShot(jumpAction,.96);beginWizardGesture(group,'blink',!!jumpAction)};
- group.userData.playHit=()=>playOneShot(hitAction,.7);
- group.userData.playDeath=()=>{const a=group.userData.assetActions;if(!a?.death)return;[a.idle,a.walk,a.run,a.hold,a.attack,a.ability,a.jump,a.hit].forEach(action=>action?.fadeOut(.1));a.death.reset().fadeIn(.12).play()};
- group.userData.playIdle=()=>{const a=group.userData.assetActions;if(!a)return;a.death?.stop();a.attack?.stop();a.ability?.stop();a.jump?.stop();a.hit?.stop();a.moveBlend=0;a.walk?.setEffectiveWeight(0);a.run?.setEffectiveWeight(0);a.idle?.reset().fadeIn(.12).play();a.hold?.reset().fadeIn(.18).play()};
- mixer.addEventListener('finished',e=>{if(![attackAction,abilityAction,jumpAction,hitAction].includes(e.action))return;const a=group.userData.assetActions;if(!a)return;e.action.fadeOut(.14);a.hold?.reset().fadeIn(.16).play()});
- group.userData.setMoveBlend=(value,delta)=>{
+ group.userData.playRift=()=>{playOneShot(riftAction,.86);beginWizardGesture(group,'surge',!!riftAction)};
+ group.userData.playBlink=()=>{
+  const a=group.userData.assetActions,dx=a?.lastLocalX||0,dz=a?.lastLocalZ||1;
+  const action=Math.abs(dx)>Math.abs(dz)?(dx<0?(dodgeLeftAction||jumpAction):(dodgeRightAction||jumpAction)):(dz<-.25?(dodgeBackwardAction||jumpAction):(dodgeForwardAction||jumpAction));
+  playOneShot(action,.96);beginWizardGesture(group,'blink',!!action)
+ };
+ let hitToggle=false,deathToggle=false;
+ group.userData.playHit=()=>{hitToggle=!hitToggle;playOneShot(hitToggle?hitActionA:hitActionB,.72)};
+ group.userData.playBlock=()=>playOneShot(blockAction,.82);
+ group.userData.playCheer=()=>playOneShot(cheerAction,.9);
+ group.userData.playInteract=()=>playOneShot(interactAction,.82);
+ group.userData.playDeath=()=>{const a=group.userData.assetActions;if(!a)return;oneShots.forEach(action=>action.fadeOut(.1));a.idle?.fadeOut(.1);a.walk?.fadeOut(.1);a.run?.fadeOut(.1);deathToggle=!deathToggle;const action=deathToggle?(a.deathAlt||a.death):(a.death||a.deathAlt);action?.reset().fadeIn(.12).play()};
+ group.userData.playIdle=()=>{const a=group.userData.assetActions;if(!a)return;oneShots.forEach(action=>action.stop());a.death?.stop();a.deathAlt?.stop();a.moveBlend=0;a.moveMode='forward';a.walk?.setEffectiveWeight(0);a.run?.setEffectiveWeight(0);a.back?.setEffectiveWeight(0);a.strafeLeft?.setEffectiveWeight(0);a.strafeRight?.setEffectiveWeight(0);a.idle?.reset().fadeIn(.12).play()};
+ mixer.addEventListener('finished',e=>{const a=group.userData.assetActions;if(!a||!oneShots.includes(e.action))return;e.action.fadeOut(.14);a.idle?.reset().fadeIn(.16).play()});
+ group.userData.setMoveBlend=(value,delta,localX=0,localZ=1)=>{
   const a=group.userData.assetActions;if(!a)return;
   a.moveBlend+=(value-a.moveBlend)*(1-Math.exp(-14*(delta||1/60)));
-  const blend=clamp(a.moveBlend,0,1),runBlend=a.run?THREE.MathUtils.smoothstep(blend,.54,.96):0;
-  const walkWeight=a.run?blend*(1-runBlend):blend;
+  const blend=clamp(a.moveBlend,0,1),magnitude=Math.hypot(localX,localZ),nx=magnitude>.001?localX/magnitude:0,nz=magnitude>.001?localZ/magnitude:1;
+  a.lastLocalX=nx;a.lastLocalZ=nz;
+  let mode='forward';
+  if(blend>.035){
+   if(nz<-.55&&a.back)mode='backward';
+   else if(Math.abs(nx)>.62&&Math.abs(nx)>Math.abs(nz)*.85){if(nx<0&&a.strafeLeft)mode='strafe-left';else if(nx>0&&a.strafeRight)mode='strafe-right'}
+  }
+  a.moveMode=mode;
+  const directional=mode==='backward'?a.back:mode==='strafe-left'?a.strafeLeft:mode==='strafe-right'?a.strafeRight:null;
   if(a.idle)a.idle.setEffectiveWeight(1-blend);
-  if(a.walk)a.walk.setEffectiveWeight(walkWeight);
-  if(a.run)a.run.setEffectiveWeight(blend*runBlend);
-  if(a.walk)a.walk.setEffectiveTimeScale(a.run?THREE.MathUtils.lerp(.92,1.28,blend):THREE.MathUtils.lerp(.92,1.62,blend));
-  if(a.run)a.run.setEffectiveTimeScale(THREE.MathUtils.lerp(1.02,1.48,runBlend));
+  if(directional){
+   for(const action of [a.walk,a.run,a.back,a.strafeLeft,a.strafeRight])if(action)action.setEffectiveWeight(action===directional?blend:0);
+   directional.setEffectiveTimeScale(mode==='backward'?THREE.MathUtils.lerp(.82,1.42,blend):THREE.MathUtils.lerp(.86,1.5,blend));
+  }else{
+   const runBlend=a.run?THREE.MathUtils.smoothstep(blend,.54,.96):0,walkWeight=a.run?blend*(1-runBlend):blend;
+   if(a.walk){a.walk.setEffectiveWeight(walkWeight);a.walk.setEffectiveTimeScale(a.run?THREE.MathUtils.lerp(.92,1.28,blend):THREE.MathUtils.lerp(.92,1.62,blend))}
+   if(a.run){a.run.setEffectiveWeight(blend*runBlend);a.run.setEffectiveTimeScale(THREE.MathUtils.lerp(1.02,1.48,runBlend))}
+   for(const action of [a.back,a.strafeLeft,a.strafeRight])action?.setEffectiveWeight(0);
+  }
  };
  group.userData.setMoving=moving=>group.userData.setMoveBlend(moving?1:0);
+
 }
 function beginWizardGesture(group,type,clipDriven=false){group.userData.wizardGesture={type,time:0,duration:type==='cast'?.72:type==='ward'?1.05:type==='surge'?1.1:.72,clipDriven};}
 function clearWizardGesturePose(group){const b=group.userData.wizardBones;if(!b)return;for(const bone of Object.values(b))if(bone&&bone.userData.wizardApplied){bone.quaternion.multiply(bone.userData.wizardApplied.clone().invert());bone.userData.wizardApplied=null}}
