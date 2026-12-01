@@ -214,7 +214,7 @@ jobs:
 
             const mageActions = await desktop.evaluate(() => window.__RIFTWAR_TEST__.playMageActions());
             if (mageActions.attack !== 'Spellcast_Shoot' || mageActions.ability !== 'Spellcast_Raise' ||
-                mageActions.rift !== 'Spellcast_Long' || !/^Hit_/.test(mageActions.hit || '')) {
+                mageActions.rift !== 'Spellcast_Long' || !/^Hit_/.test(mageActions.hit || '') || mageActions.cheer !== 'Cheer' || mageActions.interact !== 'Interact') {
               throw new Error('Mage spell/hit animations did not trigger the intended clips: ' + JSON.stringify(mageActions));
             }
             const deathAction = await desktop.evaluate(() => window.__RIFTWAR_TEST__.playDeath());
