@@ -393,10 +393,13 @@ jobs:
               kills: document.querySelector('#resultKills').textContent,
               deaths: document.querySelector('#resultDeaths').textContent,
               captures: document.querySelector('#resultCaptures').textContent,
+              damage: document.querySelector('#resultDamage').textContent,
+              rifts: document.querySelector('#resultRifts').textContent,
               profile: JSON.parse(localStorage.getItem('riftwar.profile.v1') || '{}')
             }));
             if (!resultSummary.visible || resultSummary.kills !== '4' ||
                 resultSummary.deaths !== '1' || resultSummary.captures !== '2' ||
+                resultSummary.damage !== '310' || resultSummary.rifts !== '3' ||
                 resultSummary.profile.matches !== 1 || resultSummary.profile.wins !== 1) {
               throw new Error('Match results or career profile did not save correctly: ' + JSON.stringify(resultSummary));
             }
