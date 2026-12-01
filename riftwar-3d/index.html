@@ -678,7 +678,7 @@ function reset(){
 }
 if(new URLSearchParams(location.search).get('test')==='1'){
  window.__RIFTWAR_TEST__={
-  interactPromptAtAnchorForTest(){const a=anchors[0];player.x=a.x;player.z=a.z;return getInteractionPrompt()},
+  interactPromptAtAnchorForTest(){const a=anchors[0];a.owner=0;a.progress=0;player.x=a.x;player.z=a.z;return getInteractionPrompt()},
   interactAtAnchorForTest(){const a=anchors[0];a.owner=0;a.progress=0;player.x=a.x;player.z=a.z;player.group.position.set(player.x,0,player.z);player.mana=100;interactCooldown=0;interact();return {progress:a.progress,mana:player.mana,cooldown:interactCooldown}},
   interactAtPortalForTest(){player.x=portals[0].x+5;player.z=portals[0].z;player.group.position.set(player.x,0,player.z);player.mana=100;interactCooldown=0;const before=matchStats.rifts;interact();return {x:player.x,z:player.z,rifts:matchStats.rifts-before,mana:player.mana}},
   interactAtEnemyHeartForTest(){scores.blue=3;core.red=200;player.x=redKeep.position.x-11;player.z=redKeep.position.z;player.group.position.set(player.x,0,player.z);player.mana=100;interactCooldown=0;interact();return {health:core.red,mana:player.mana}},
