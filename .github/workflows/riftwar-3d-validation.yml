@@ -151,25 +151,93 @@ jobs:
               (!rig.selected.walk && !rig.selected.run) ||
               rig.boneNames.length <= 7 ||
               rig.legBoneNames.length < 2 ||
+              rig.footBoneNames.length < 2 ||
               !rig.hasContactShadow
             );
             if (invalidRigs.length) {
-              throw new Error('A character is missing a full humanoid rig, locomotion clip or contact shadow: ' + JSON.stringify(invalidRigs));
+              throw new Error('A character is missing a full humanoid rig, lower-body/foot bones, locomotion clip or contact shadow: ' + JSON.stringify(invalidRigs));
             }
 
-            // Verify the rigged GLB actually animates its lower-body bones.
+            const knightRig = factionRigs.allies.find(rig => rig.kind === 'knight');
+            const soldierRig = factionRigs.allies.find(rig => rig.kind === 'soldier');
+            if (!initialRig.gestureBones?.right || !initialRig.gestureBones?.left || !initialRig.gestureBones?.torso || !initialRig.gestureBones?.head) {
+              throw new Error('Mage gesture bones were not resolved on the rigged skeleton: ' + JSON.stringify(initialRig.gestureBones));
+            }
+            if (!initialRig.selected.attack || !initialRig.selected.ability || !initialRig.selected.rift ||
+                !initialRig.selected.dodgeForward || !initialRig.selected.death || !initialRig.selected.hitA) {
+              throw new Error('Mage combat/spell animation set is incomplete: ' + JSON.stringify(initialRig.selected));
+            }
+            if (!knightRig?.selected.attack || !knightRig.selected.block) {
+              throw new Error('Knight melee/block animations are missing: ' + JSON.stringify(knightRig));
+            }
+            if (!soldierRig?.selected.attack || !soldierRig.selected.backward ||
+                !soldierRig.selected.strafeLeft || !soldierRig.selected.strafeRight) {
+              throw new Error('Rogue ranged/directional locomotion animations are missing: ' + JSON.stringify(soldierRig));
+            }
+
+            // Verify the rigged GLB actually animates its lower-body bones and plants a foot.
+            await desktop.evaluate(() => window.__RIFTWAR_TEST__.resetPlayer());
             await desktop.evaluate(() => window.__RIFTWAR_TEST__.useAsset());
             await desktop.keyboard.down('w');
-            const assetStart = await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshot());
-            await desktop.waitForTimeout(900);
-            const assetEnd = await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshot());
+            const assetGaitSamples = [await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshot())];
+            for (let i = 0; i < 16; i++) {
+              await desktop.waitForTimeout(55);
+              assetGaitSamples.push(await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshot()));
+            }
             await desktop.keyboard.up('w');
+            const assetStart = assetGaitSamples[0];
+            const assetEnd = assetGaitSamples[assetGaitSamples.length - 1];
             const assetPoseDelta = Math.max(0, ...assetStart.legPose.flatMap((leg, i) =>
               leg.map((value, j) => Math.abs(value - (assetEnd.legPose[i]?.[j] ?? value)))
             ));
+            const assetFootIndices = assetStart.footBoneNames
+              .map((name, index) => /^foot[lr]$/i.test(name) ? index : -1)
+              .filter(index => index >= 0);
+            let assetPlantedFoot = false;
+            for (let i = 1; i < assetGaitSamples.length; i++) {
+              const before = assetGaitSamples[i - 1], after = assetGaitSamples[i];
+              const bodyStep = Math.hypot(after.x - before.x, after.z - before.z);
+              if (bodyStep < 0.012) continue;
+              for (const index of assetFootIndices) {
+                const p = before.feet[index], q = after.feet[index];
+                if (p && q && p[1] < 0.24 && q[1] < 0.24 && Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < 0.14) {
+                  assetPlantedFoot = true;
+                }
+              }
+            }
             if (assetStart.mode !== 'asset' || !assetStart.legPose.length || assetPoseDelta < 0.008) {
               throw new Error('Rigged GLB locomotion did not animate the lower-body bones');
             }
+            if (assetFootIndices.length < 2 || !assetPlantedFoot) {
+              throw new Error('Rigged GLB foot planting test detected floor sliding: ' + JSON.stringify({ footNames: assetStart.footBoneNames, feet: assetEnd.feet, assetPlantedFoot }));
+            }
+
+            const mageActions = await desktop.evaluate(() => window.__RIFTWAR_TEST__.playMageActions());
+            if (mageActions.attack !== 'Spellcast_Shoot' || mageActions.ability !== 'Spellcast_Raise' ||
+                mageActions.rift !== 'Spellcast_Long' || !/^Hit_/.test(mageActions.hit || '')) {
+              throw new Error('Mage spell/hit animations did not trigger the intended clips: ' + JSON.stringify(mageActions));
+            }
+            const deathAction = await desktop.evaluate(() => window.__RIFTWAR_TEST__.playDeath());
+            if (!/^Death_/.test(deathAction || '')) throw new Error('Mage death animation did not trigger: ' + deathAction);
+            const dodgeAction = await desktop.evaluate(() => window.__RIFTWAR_TEST__.playDirectionalBlink(-1, 0));
+            if (dodgeAction !== 'Dodge_Left') throw new Error('Directional blink did not select the left dodge clip: ' + dodgeAction);
+
+            // Aim-locked movement must select the correct directional clips rather than forward-walking sideways.
+            await desktop.evaluate(() => { window.__RIFTWAR_TEST__.resetPlayer(); window.__RIFTWAR_TEST__.setAim(true); window.__RIFTWAR_TEST__.setMoveInput(-1, 0); });
+            await desktop.waitForTimeout(450);
+            const strafeA = await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshot());
+            await desktop.evaluate(() => { window.__RIFTWAR_TEST__.resetPlayer(); window.__RIFTWAR_TEST__.setAim(true); window.__RIFTWAR_TEST__.setMoveInput(1, 0); });
+            await desktop.waitForTimeout(450);
+            const strafeB = await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshot());
+            await desktop.evaluate(() => { window.__RIFTWAR_TEST__.resetPlayer(); window.__RIFTWAR_TEST__.setAim(true); window.__RIFTWAR_TEST__.setMoveInput(0, 1); });
+            await desktop.waitForTimeout(450);
+            const backwards = await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshot());
+            if (!['strafe-left', 'strafe-right'].includes(strafeA.moveMode) ||
+                !['strafe-left', 'strafe-right'].includes(strafeB.moveMode) ||
+                strafeA.moveMode === strafeB.moveMode || backwards.moveMode !== 'backward') {
+              throw new Error('Aim-locked directional locomotion selected the wrong animation modes: ' + JSON.stringify({ strafeA: strafeA.moveMode, strafeB: strafeB.moveMode, backwards: backwards.moveMode }));
+            }
+            await desktop.evaluate(() => window.__RIFTWAR_TEST__.resetPlayer());
 
             // Verify the procedural fallback independently, including actual foot planting.
             await desktop.evaluate(() => {
@@ -186,7 +254,7 @@ jobs:
             const poseDelta = Math.max(0, ...startPose.legPose.flatMap((leg, i) =>
               leg.map((value, j) => Math.abs(value - (endPose.legPose[i]?.[j] ?? value)))
             ));
-            console.log('Locomotion diagnostics:', JSON.stringify({ initialRig, factionRigs, assetStart, assetEnd, startPose, endPose, runtimeErrors, runtimeLogs }));
+            console.log('Locomotion diagnostics:', JSON.stringify({ initialRig, factionRigs, assetStart, assetEnd, assetPoseDelta, assetPlantedFoot, mageActions, deathAction, dodgeAction, strafeA: strafeA.moveMode, strafeB: strafeB.moveMode, backwards: backwards.moveMode, startPose, endPose, runtimeErrors, runtimeLogs }));
             if (travelled < 0.35) throw new Error('Player did not travel when W was held');
             if (poseDelta < 0.015) throw new Error('Procedural lower-body gait did not animate');
 
