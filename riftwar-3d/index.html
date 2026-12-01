@@ -50,7 +50,7 @@ const isMobile=matchMedia('(max-width: 700px)').matches;
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x111d28);
 scene.fog=new THREE.FogExp2(0x111d28,0.0062);
-const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,360);
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,360);
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?.7:.9));renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=false;renderer.shadowMap.autoUpdate=false;
@@ -207,22 +207,28 @@ function installFactionModel(group,asset){
  const mixer=new THREE.AnimationMixer(model),clips=asset.animations||[];
  const score=(clip,terms)=>terms.reduce((n,re)=>n+(re.test(clip.name)?1:0),0);
  const idle=clips.slice().sort((a,b)=>score(b,[/idle/i,/stand/i,/breath/i])-score(a,[/idle/i,/stand/i,/breath/i]))[0]||clips[0];
- const locomotion=clips.slice().sort((a,b)=>score(b,[/walk/i,/run/i,/move/i])-score(a,[/walk/i,/run/i,/move/i]))[0]||idle;
+ const locomotion=clips.filter(c=>c!==idle).slice().sort((a,b)=>score(b,[/walk/i,/move/i])-score(a,[/walk/i,/move/i]))[0]||idle;
+ const runClip=clips.filter(c=>c!==idle&&c!==locomotion&&score(c,[/run/i,/sprint/i])>0).sort((a,b)=>score(b,[/run/i,/sprint/i])-score(a,[/run/i,/sprint/i]))[0]||null;
  const attackTerms=group===player.group?[/cast/i,/spell/i,/shoot/i,/attack/i,/staff/i]:group.userData.kind==='knight'?[/attack/i,/slash/i,/sword/i,/swing/i,/melee/i]:[/shoot/i,/attack/i,/cast/i,/bow/i];
  const attackClip=clips.filter(c=>c!==idle&&c!==locomotion&&score(c,attackTerms)>0).sort((a,b)=>score(b,attackTerms)-score(a,attackTerms))[0];
- const idleAction=idle?mixer.clipAction(idle):null,walkAction=locomotion?mixer.clipAction(locomotion):idleAction,attackAction=attackClip?mixer.clipAction(attackClip):null;
+ const idleAction=idle?mixer.clipAction(idle):null,walkAction=locomotion?mixer.clipAction(locomotion):idleAction,runAction=runClip?mixer.clipAction(runClip):null,attackAction=attackClip?mixer.clipAction(attackClip):null;
  if(attackAction){attackAction.setLoop(THREE.LoopOnce,1);attackAction.clampWhenFinished=true}
  if(idleAction){idleAction.play();idleAction.setEffectiveWeight(1)}
- if(walkAction&&walkAction!==idleAction){walkAction.play();walkAction.setEffectiveWeight(0)}
+ if(walkAction&&walkAction!==idleAction){walkAction.play();walkAction.setEffectiveWeight(0)}if(runAction){runAction.play();runAction.setEffectiveWeight(0)}
  group.userData.assetMixer=mixer;
- group.userData.assetActions={idle:idleAction,walk:walkAction,attack:attackAction,moveBlend:0};
+ group.userData.assetActions={idle:idleAction,walk:walkAction,run:runAction,attack:attackAction,moveBlend:0};
  group.userData.playAttack=()=>{const a=group.userData.assetActions;if(!a?.attack)return;a.idle?.fadeOut(.08);a.walk?.fadeOut(.08);a.attack.reset().fadeIn(.07).play()};
- mixer.addEventListener('finished',e=>{if(e.action!==attackAction)return;const a=group.userData.assetActions;if(!a)return;if(a.moveBlend>.12&&a.walk)a.walk.reset().setEffectiveWeight(a.moveBlend).fadeIn(.12).play();else if(a.idle)a.idle.reset().setEffectiveWeight(1).fadeIn(.12).play()});
+ mixer.addEventListener('finished',e=>{if(e.action!==attackAction)return;const a=group.userData.assetActions;if(!a)return;if(a.moveBlend>.12&&a.walk){a.walk.reset().setEffectiveWeight(1).fadeIn(.12).play();if(a.run)a.run.reset().setEffectiveWeight(0).play()}else if(a.idle){a.idle.reset().setEffectiveWeight(1).fadeIn(.12).play();a.walk?.setEffectiveWeight(0);a.run?.setEffectiveWeight(0)}});
  group.userData.setMoveBlend=(value,delta)=>{
   const a=group.userData.assetActions;if(!a)return;
   a.moveBlend+=(value-a.moveBlend)*(1-Math.exp(-10*(delta||1/60)));
-  if(!a.attack?.isRunning()&&a.idle&&a.walk&&a.idle!==a.walk){a.idle.setEffectiveWeight(1-a.moveBlend);a.walk.setEffectiveWeight(a.moveBlend)}
-  if(a.walk&&a.walk!==a.idle)a.walk.setEffectiveTimeScale(THREE.MathUtils.lerp(.78,1.18,a.moveBlend));
+  if(!a.attack?.isRunning()&&a.idle&&a.walk&&a.idle!==a.walk){
+   const runBlend=a.run?THREE.MathUtils.smoothstep(a.moveBlend,.48,.92):0;
+   const walkBlend=a.run?THREE.MathUtils.smoothstep(a.moveBlend,.02,.48)*(1-runBlend):a.moveBlend;
+   a.idle.setEffectiveWeight(1-a.moveBlend);a.walk.setEffectiveWeight(a.run?walkBlend:a.moveBlend);if(a.run)a.run.setEffectiveWeight(runBlend)
+  }
+  if(a.walk&&a.walk!==a.idle)a.walk.setEffectiveTimeScale(a.run?THREE.MathUtils.lerp(.92,1.22,a.moveBlend):THREE.MathUtils.lerp(.82,1.48,a.moveBlend));
+  if(a.run)a.run.setEffectiveTimeScale(THREE.MathUtils.lerp(.92,1.18,a.moveBlend));
  };
  group.userData.setMoving=moving=>group.userData.setMoveBlend(moving?1:0);
 }
@@ -238,7 +244,7 @@ const trailRedMaterial=new THREE.MeshBasicMaterial({color:0xff756f,transparent:t
 const burstSphereGeometry=new THREE.SphereGeometry(.42,10,8),burstRingGeometry=new THREE.TorusGeometry(.55,.075,6,28),burstMaterials=new Map();
 function burstMaterial(color){let m=burstMaterials.get(color);if(!m){m=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false});burstMaterials.set(color,m)}return m}
 function burst(pos,color,count=12){const material=burstMaterial(color);const flash=new THREE.Mesh(burstSphereGeometry,material);flash.position.copy(pos);scene.add(flash);effects.push({mesh:flash,vel:new THREE.Vector3(),life:.22,max:.22,expand:true});const halo=new THREE.Mesh(burstRingGeometry,material);halo.position.copy(pos);halo.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),new THREE.Vector3(.2,1,.1).normalize());scene.add(halo);effects.push({mesh:halo,vel:new THREE.Vector3(0,1.1,0),life:.42,max:.42,expand:true})}
-const keys={};let yaw=0,cameraYaw=0,pitch=-.12,mouseLocked=false,started=false,ended=false,gameTime=0,cameraShake=0,damageFlash=0,hudClock=0;
+const keys={};let yaw=0,cameraYaw=0,pitch=-.06,cameraPitch=-.06,mouseLocked=false,started=false,ended=false,gameTime=0,cameraShake=0,damageFlash=0,hudClock=0;const cameraLookTarget=new THREE.Vector3(),cameraDesired=new THREE.Vector3(),cameraRight=new THREE.Vector3(),cameraBack=new THREE.Vector3();
 let audioCtx=null,audioMaster=null;
 function initAudio(){if(audioCtx)return;try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();audioMaster=audioCtx.createGain();audioMaster.gain.value=.32;audioMaster.connect(audioCtx.destination);const drone=audioCtx.createOscillator(),droneGain=audioCtx.createGain();drone.type='sine';drone.frequency.value=54;droneGain.gain.value=.018;drone.connect(droneGain);droneGain.connect(audioMaster);drone.start();const overtone=audioCtx.createOscillator(),og=audioCtx.createGain();overtone.type='triangle';overtone.frequency.value=81;og.gain.value=.008;overtone.connect(og);og.connect(audioMaster);overtone.start()}catch(e){console.warn('Audio unavailable',e)}}
 function sfx(kind){if(!audioCtx)return;const presets={cast:[520,190,.14,'sine'],pulse:[120,620,.48,'sawtooth'],blink:[740,280,.22,'triangle'],ward:[220,440,.3,'sine'],hit:[95,48,.18,'square'],kill:[180,65,.28,'triangle'],capture:[330,660,.42,'sine'],portal:[390,780,.22,'sine']};const p=presets[kind];if(!p)return;const o=audioCtx.createOscillator(),g=audioCtx.createGain(),now=audioCtx.currentTime;o.type=p[3];o.frequency.setValueAtTime(p[0],now);o.frequency.exponentialRampToValueAtTime(Math.max(25,p[1]),now+p[2]);g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(.18,now+.012);g.gain.exponentialRampToValueAtTime(.0001,now+p[2]);o.connect(g);g.connect(audioMaster);o.start(now);o.stop(now+p[2]+.02)}
@@ -246,14 +252,14 @@ addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if([' ','arrowup',
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 renderer.domElement.addEventListener('click',()=>{if(started&&!ended&&innerWidth>700&&!mouseLocked)renderer.domElement.requestPointerLock?.();else if(started&&!ended)cast()});
 document.addEventListener('pointerlockchange',()=>{mouseLocked=document.pointerLockElement===renderer.domElement});
-document.addEventListener('mousemove',e=>{if(mouseLocked){yaw-=e.movementX*.0022;pitch=clamp(pitch-e.movementY*.0018,-.75,.22)}});
+document.addEventListener('mousemove',e=>{if(mouseLocked){yaw-=e.movementX*.0019;pitch=clamp(pitch-e.movementY*.0017,-.48,.42)}});
 renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
 let moveTouch={x:0,y:0},lookTouch=null;
 const stick=$('stick'),nub=$('nub');let stickId=null;
 function stickMove(e){const r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,l=Math.hypot(dx,dy),m=Math.min(1,l/40);moveTouch={x:l?dx/l*m:0,y:l?dy/l*m:0};nub.style.transform='translate('+moveTouch.x*34+'px,'+moveTouch.y*34+'px)'}
 stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);stickMove(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)stickMove(e)});function stickEnd(){stickId=null;moveTouch={x:0,y:0};nub.style.transform=''}stick.addEventListener('pointerup',stickEnd);stick.addEventListener('pointercancel',stickEnd);
 const lookPad=document.createElement('div');lookPad.style.cssText='position:fixed;right:0;top:25%;width:48vw;height:45vh;z-index:1;touch-action:none;pointer-events:auto;display:none';document.body.appendChild(lookPad);if(innerWidth<=700)lookPad.style.display='block';
-let lastLook=null;lookPad.addEventListener('pointerdown',e=>{lastLook={x:e.clientX,y:e.clientY};lookPad.setPointerCapture(e.pointerId)});lookPad.addEventListener('pointermove',e=>{if(!lastLook)return;yaw-=(e.clientX-lastLook.x)*.006;pitch=clamp(pitch-(e.clientY-lastLook.y)*.004,-.75,.22);lastLook={x:e.clientX,y:e.clientY}});lookPad.addEventListener('pointerup',()=>lastLook=null);lookPad.addEventListener('pointercancel',()=>lastLook=null);
+let lastLook=null;lookPad.addEventListener('pointerdown',e=>{lastLook={x:e.clientX,y:e.clientY};lookPad.setPointerCapture(e.pointerId)});lookPad.addEventListener('pointermove',e=>{if(!lastLook)return;yaw-=(e.clientX-lastLook.x)*.0042;pitch=clamp(pitch-(e.clientY-lastLook.y)*.0032,-.48,.42);lastLook={x:e.clientX,y:e.clientY}});lookPad.addEventListener('pointerup',()=>lastLook=null);lookPad.addEventListener('pointercancel',()=>lastLook=null);
 $('castTouch').onclick=cast;$('pulseTouch').onclick=riftPulse;$('blinkTouch').onclick=blink;$('wardTouch').onclick=ward;
 function getMove(){let x=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+moveTouch.x,y=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+moveTouch.y;const l=Math.hypot(x,y);return l?{x:x/l,y:y/l}:{x:0,y:0}}
 function nearestEnemy(u,list){let best=null,bd=1e9;for(const e of list){if(!e.alive)continue;const d=dist2(u,e);if(d<bd){bd=d;best=e}}return best}
@@ -273,14 +279,24 @@ const maxSpeed=11,accel=wishLen>0?34:27,targetVX=wishX*maxSpeed,targetVZ=wishZ*m
 player.vx+=(targetVX-player.vx)*blend;player.vz+=(targetVZ-player.vz)*blend;
 if(wishLen===0&&Math.hypot(player.vx,player.vz)<.035){player.vx=0;player.vz=0}
 const speed=Math.hypot(player.vx,player.vz),moveBlend=clamp(speed/maxSpeed,0,1);
-if(speed>.08){const wanted=Math.atan2(player.vx,player.vz);let angle=((wanted-player.facing+Math.PI*3)%(Math.PI*2))-Math.PI;player.facing+=angle*(1-Math.exp(-13*dt))}
+const wanted=yaw+Math.PI;let angle=((wanted-player.facing+Math.PI*3)%(Math.PI*2))-Math.PI;player.facing+=angle*(1-Math.exp(-16*dt));
+ player.group.rotation.z=THREE.MathUtils.damp(player.group.rotation.z,THREE.MathUtils.clamp(-mv.x*.12,-.12,.12),8,dt);
+ player.group.rotation.x=THREE.MathUtils.damp(player.group.rotation.x,THREE.MathUtils.clamp(mv.y*.045,-.045,.045),7,dt);
 player.x=clamp(player.x+player.vx*dt,-74,74);player.z=clamp(player.z+player.vz*dt,-50,50);player.group.rotation.y=player.facing;player.group.position.set(player.x,0,player.z);if(speed>.1)portalTransport(player);
 player.group.position.y=.025+Math.sin(gameTime*(moveBlend>0.08?12:2.1))*(moveBlend>0.08?.045:.012);if(player.group.userData.tick)player.group.userData.tick(gameTime,moveBlend);
 if(player.group.userData.setMoveBlend)player.group.userData.setMoveBlend(moveBlend,dt);else if(player.group.userData.setMoving)player.group.userData.setMoving(moveBlend>.08);
 if(player.group.userData.assetMixer)player.group.userData.assetMixer.update(dt);if(player.group.userData.wardVisual){player.group.userData.wardVisual.visible=player.ward>0;player.group.userData.wardVisual.rotation.y=gameTime*.55}if(player.group.userData.heroAdornment?.children?.[0])player.group.userData.heroAdornment.children[0].rotation.z=Math.sin(gameTime*1.7)*.035;
-// Camera yaw eases into mouse/touch turns instead of snapping the whole view.
-let yawDelta=((yaw-cameraYaw+Math.PI*3)%(Math.PI*2))-Math.PI;cameraYaw+=yawDelta*(1-Math.exp(-9*dt));
-const target=new THREE.Vector3(player.x,2.0,player.z);const camOffset=new THREE.Vector3(Math.sin(cameraYaw)*11,5.1+pitch*9,Math.cos(cameraYaw)*11);const desired=target.clone().add(camOffset);cameraShake=Math.max(0,cameraShake-dt*1.8);damageFlash=Math.max(0,damageFlash-dt*2.6);camera.position.lerp(desired,1-Math.exp(-dt*5.5));if(cameraShake>0)camera.position.add(new THREE.Vector3(rand(-cameraShake,cameraShake),rand(-cameraShake,cameraShake),rand(-cameraShake,cameraShake)));camera.lookAt(target);$('damageFlash').style.opacity=damageFlash.toFixed(2);
+// Close over-the-shoulder camera with independent aim smoothing.
+let yawDelta=((yaw-cameraYaw+Math.PI*3)%(Math.PI*2))-Math.PI;cameraYaw+=yawDelta*(1-Math.exp(-18*dt));
+cameraPitch+=(pitch-cameraPitch)*(1-Math.exp(-15*dt));
+const target=new THREE.Vector3(player.x,1.82,player.z);
+cameraBack.set(Math.sin(cameraYaw),0,Math.cos(cameraYaw));cameraRight.set(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));
+cameraDesired.copy(target).addScaledVector(cameraBack,6.35).addScaledVector(cameraRight,.78);cameraDesired.y+=2.72-cameraPitch*2.25;
+cameraLookTarget.copy(target).addScaledVector(cameraBack,-1.35);cameraLookTarget.y+=.18+cameraPitch*1.55;
+cameraShake=Math.max(0,cameraShake-dt*2.4);damageFlash=Math.max(0,damageFlash-dt*2.6);
+camera.position.lerp(cameraDesired,1-Math.exp(-dt*13));
+if(cameraShake>0){camera.position.addScaledVector(cameraRight,Math.sin(gameTime*31)*cameraShake*.42);camera.position.y+=Math.sin(gameTime*43)*cameraShake*.28}
+camera.lookAt(cameraLookTarget);$('damageFlash').style.opacity=damageFlash.toFixed(2);
 for(const u of allTroops){if(!u.alive)continue;u.fire-=dt;u.hit=Math.max(0,u.hit-dt);let targetEnemy=nearestEnemy(u,u.team===1?enemies:allies);if(u.team===2&&player.alive&&(!targetEnemy||dist2(u,player)<dist2(u,targetEnemy)))targetEnemy=player;let goal=null,goalDistance=Infinity;for(const anchor of anchors){if(anchor.owner===u.team)continue;const ad=dist2(u,anchor);if(ad<goalDistance){goalDistance=ad;goal=anchor}}const engaging=!!targetEnemy&&dist2(u,targetEnemy)<18;let dest=engaging?targetEnemy:goal;if(!dest)dest=u.team===1?{x:56,z:0}:{x:-56,z:0};const d=dist2(u,dest);if(engaging&&d<19){
  if(u.kind==='knight'){
   const reach=3.35;
