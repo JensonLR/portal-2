@@ -217,7 +217,7 @@ function installFactionModel(group,asset){
  const locomotion=clips.filter(c=>c!==idle).slice().sort((a,b)=>score(b,[/walk/i,/move/i])-score(a,[/walk/i,/move/i]))[0]||idle;
  const runClip=clips.filter(c=>c!==idle&&c!==locomotion&&score(c,[/run/i,/sprint/i])>0).sort((a,b)=>score(b,[/run/i,/sprint/i])-score(a,[/run/i,/sprint/i]))[0]||null;
  const attackTerms=group===player.group?[/cast/i,/spell/i,/shoot/i,/attack/i,/staff/i]:group.userData.kind==='knight'?[/attack/i,/slash/i,/sword/i,/swing/i,/melee/i]:[/shoot/i,/attack/i,/cast/i,/bow/i];
- const attackClip=clips.filter(c=>c!==idle&&c!==locomotion&&score(c,attackTerms)>0).sort((a,b)=>score(b,attackTerms)-score(a,attackTerms))[0];
+ const attackClip=group===player.group?(clips.find(c=>/^holding-right-shoot$/i.test(c.name))||clips.find(c=>/^holding-left-shoot$/i.test(c.name))||clips.filter(c=>c!==idle&&c!==locomotion&&score(c,attackTerms)>0).sort((a,b)=>score(b,attackTerms)-score(a,attackTerms))[0]):clips.filter(c=>c!==idle&&c!==locomotion&&score(c,attackTerms)>0).sort((a,b)=>score(b,attackTerms)-score(a,attackTerms))[0];
  const holdClip=clips.find(c=>/holding-right$/i.test(c.name)),deathClip=clips.find(c=>/^die$/i.test(c.name)),abilityClip=clips.find(c=>/^holding-both-shoot$/i.test(c.name)),jumpClip=clips.find(c=>/^jump$/i.test(c.name));
  let holdAction=null;
  if(holdClip&&idle){const additiveHold=THREE.AnimationUtils.makeClipAdditive(holdClip.clone(),0,idle);holdAction=mixer.clipAction(additiveHold);holdAction.setBlendMode(THREE.AdditiveAnimationBlendMode);holdAction.play();holdAction.setEffectiveWeight(.9)}
@@ -228,9 +228,9 @@ function installFactionModel(group,asset){
  group.userData.assetMixer=mixer;
  group.userData.assetActions={idle:idleAction,walk:walkAction,run:runAction,attack:attackAction,ability:abilityAction,jump:jumpAction,hold:holdAction,death:deathAction,moveBlend:0};
  const playOneShot=action=>{const a=group.userData.assetActions;if(!a||!action)return;[a.idle,a.walk,a.run,a.hold,a.attack,a.ability,a.jump].filter(x=>x&&x!==action).forEach(x=>x.fadeOut(.08));action.reset().fadeIn(.08).play()};
- group.userData.playAttack=()=>beginWizardGesture(group,'cast');
- group.userData.playAbility=()=>beginWizardGesture(group,'ward');group.userData.playRift=()=>beginWizardGesture(group,'surge');
- group.userData.playBlink=()=>beginWizardGesture(group,'blink');
+ group.userData.playAttack=()=>{playOneShot(attackAction);beginWizardGesture(group,'cast',!!attackAction)};
+ group.userData.playAbility=()=>{playOneShot(abilityAction);beginWizardGesture(group,'ward',!!abilityAction)};group.userData.playRift=()=>{playOneShot(abilityAction);beginWizardGesture(group,'surge',!!abilityAction)};
+ group.userData.playBlink=()=>{playOneShot(jumpAction);beginWizardGesture(group,'blink',!!jumpAction)};
  group.userData.playDeath=()=>{const a=group.userData.assetActions;if(!a?.death)return;[a.idle,a.walk,a.run,a.hold,a.attack,a.ability,a.jump].forEach(action=>action?.fadeOut(.1));a.death.reset().fadeIn(.12).play()};
  group.userData.playIdle=()=>{const a=group.userData.assetActions;if(!a)return;a.death?.stop();a.attack?.stop();a.ability?.stop();a.jump?.stop();a.moveBlend=0;a.walk?.setEffectiveWeight(0);a.run?.setEffectiveWeight(0);a.idle?.reset().fadeIn(.12).play();a.hold?.reset().fadeIn(.18).play()};
  mixer.addEventListener('finished',e=>{if(![attackAction,abilityAction,jumpAction].includes(e.action))return;const a=group.userData.assetActions;if(!a)return;if(a.moveBlend>.12&&a.walk){a.walk.reset().setEffectiveWeight(1).fadeIn(.12).play();if(a.run)a.run.reset().setEffectiveWeight(0).play()}else if(a.idle){a.idle.reset().setEffectiveWeight(1).fadeIn(.12).play();a.walk?.setEffectiveWeight(0);a.run?.setEffectiveWeight(0)}a.hold?.reset().fadeIn(.16).play()});
@@ -238,16 +238,16 @@ function installFactionModel(group,asset){
   const a=group.userData.assetActions;if(!a)return;
   a.moveBlend+=(value-a.moveBlend)*(1-Math.exp(-10*(delta||1/60)));
   if(!a.attack?.isRunning()&&!a.ability?.isRunning()&&!a.jump?.isRunning()&&a.idle&&a.walk&&a.idle!==a.walk){
-   const runBlend=a.run?THREE.MathUtils.smoothstep(a.moveBlend,.48,.92):0;
+   const runBlend=a.run?THREE.MathUtils.smoothstep(a.moveBlend,.78,.98):0;
    const walkBlend=a.run?a.moveBlend*(1-runBlend):a.moveBlend;
    a.idle.setEffectiveWeight(1-a.moveBlend);a.walk.setEffectiveWeight(a.run?walkBlend:a.moveBlend);if(a.run)a.run.setEffectiveWeight(runBlend)
   }
-  if(a.walk&&a.walk!==a.idle)a.walk.setEffectiveTimeScale(a.run?THREE.MathUtils.lerp(1.02,1.18,a.moveBlend):THREE.MathUtils.lerp(1.02,1.3,a.moveBlend));
-  if(a.run)a.run.setEffectiveTimeScale(THREE.MathUtils.lerp(1.02,1.12,a.moveBlend));
+  if(a.walk&&a.walk!==a.idle)a.walk.setEffectiveTimeScale(a.run?THREE.MathUtils.lerp(.94,1.08,a.moveBlend):THREE.MathUtils.lerp(.96,1.12,a.moveBlend));
+  if(a.run)a.run.setEffectiveTimeScale(THREE.MathUtils.lerp(.98,1.08,a.moveBlend));
  };
  group.userData.setMoving=moving=>group.userData.setMoveBlend(moving?1:0);
 }
-async function beginWizardGesture(group,type){group.userData.wizardGesture={type,time:0,duration:type==='cast'?.78:type==='ward'?1.05:.72};}
+async function beginWizardGesture(group,type,clipDriven=false){group.userData.wizardGesture={type,time:0,duration:type==='cast'?.72:type==='ward'?1.05:type==='surge'?1.1:.72,clipDriven};}
 function clearWizardGesturePose(group){const b=group.userData.wizardBones;if(!b)return;for(const bone of Object.values(b))if(bone&&bone.userData.wizardApplied){bone.quaternion.multiply(bone.userData.wizardApplied.clone().invert());bone.userData.wizardApplied=null}}
 function updateWizardGesture(group,dt){
  const state=group.userData.wizardGesture,b=group.userData.wizardBones;if(!b||!state)return;state.time+=dt;const p=clamp(state.time/state.duration,0,1),ease=x=>x*x*(3-2*x),pulse=Math.sin(Math.PI*p);
@@ -257,7 +257,7 @@ function updateWizardGesture(group,dt){
  else if(state.type==='surge'){const lift=Math.sin(Math.PI*p);rx=-1.18*lift;rz=.42*lift;lx=-1.35*lift;lz=-.38*lift;tx=-.28*lift;tz=.08*lift;hx=-.16*lift}
  else{const crouch=p<.3?ease(p/.3):p<.58?1-ease((p-.3)/.28):0;rx=-.62*crouch;rz=.35*crouch;lx=-.3*crouch;lz=-.22*crouch;tx=.24*crouch;hx=-.12*crouch}
  const apply=(bone,x,y,z)=>{if(!bone)return;const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z,'XYZ'));bone.quaternion.multiply(q);bone.userData.wizardApplied=q};
- apply(b.right,rx,0,rz);apply(b.left,lx,0,lz);apply(b.torso,tx,0,tz);apply(b.head,hx,0,0);if(p>=1)group.userData.wizardGesture=null;
+ if(!state.clipDriven){apply(b.right,rx,0,rz);apply(b.left,lx,0,lz)}apply(b.torso,tx,0,tz);apply(b.head,hx,0,0);if(p>=1)group.userData.wizardGesture=null;
 }
 function loadFactionModel(team){try{const gltf=await characterLoader.loadAsync(factionModelUrls[team]);factionModels[team]=gltf;const actors=team===1?[player,...allies]:enemies;actors.forEach(u=>installFactionModel(u.group,gltf));}catch(err){console.warn('RIFTWAR character asset unavailable; using procedural fallback',team,err)}}
 loadFactionModel(1);loadFactionModel(2);
@@ -307,10 +307,10 @@ function kill(u){if(!u.alive)return;sfx('kill');u.alive=false;scene.remove(u.gro
 let core={blue:320,red:320},scores={blue:0,red:0},respawn=0;
 function update(dt){gameTime+=dt;hudClock-=dt;const yawError=((yaw-cameraYaw+Math.PI*3)%(Math.PI*2))-Math.PI,yawStep=yawError*(1-Math.exp(-18*dt));cameraYaw+=yawStep;player.cool=Math.max(0,player.cool-dt);player.blink=Math.max(0,player.blink-dt);player.ward=Math.max(0,player.ward-dt);player.mana=clamp(player.mana+dt*5,0,100);
 const mv=player.alive?getMove():{x:0,y:0};const forwardX=-Math.sin(cameraYaw),forwardZ=-Math.cos(cameraYaw),rightX=Math.cos(cameraYaw),rightZ=-Math.sin(cameraYaw);let wishX=rightX*mv.x-forwardX*mv.y,wishZ=rightZ*mv.x-forwardZ*mv.y;const wishLen=Math.hypot(wishX,wishZ);if(wishLen>0){wishX/=wishLen;wishZ/=wishLen}
-const maxSpeed=7.2,accel=wishLen>0?19:22,targetVX=wishX*maxSpeed,targetVZ=wishZ*maxSpeed,blend=1-Math.exp(-accel*dt);
+const maxSpeed=5.8,accel=wishLen>0?16:20,targetVX=wishX*maxSpeed,targetVZ=wishZ*maxSpeed,blend=1-Math.exp(-accel*dt);
 player.vx+=(targetVX-player.vx)*blend;player.vz+=(targetVZ-player.vz)*blend;
 if(wishLen===0&&Math.hypot(player.vx,player.vz)<.035){player.vx=0;player.vz=0}
-const speed=Math.hypot(player.vx,player.vz),moveBlend=clamp(speed/maxSpeed,0,1),turnBlend=clamp((Math.abs(yawStep/Math.max(dt,.001))-.35)/3.5,0,.34),animationBlend=Math.max(moveBlend,turnBlend);
+const speed=Math.hypot(player.vx,player.vz),moveBlend=clamp(speed/maxSpeed,0,1),animationBlend=moveBlend;
 const wanted=wishLen>.16?Math.atan2(wishX,wishZ):cameraYaw+Math.PI;let angle=((wanted-player.facing+Math.PI*3)%(Math.PI*2))-Math.PI;player.facing+=angle*(1-Math.exp(-16*dt));const turnRate=yawStep/Math.max(dt,.001),turnLean=THREE.MathUtils.clamp(turnRate*.018,-.1,.1);
  player.group.rotation.z=THREE.MathUtils.damp(player.group.rotation.z,THREE.MathUtils.clamp(-mv.x*.12-turnLean,-.16,.16),8,dt);
  player.group.rotation.x=THREE.MathUtils.damp(player.group.rotation.x,THREE.MathUtils.clamp(mv.y*.045,-.045,.045),7,dt);
