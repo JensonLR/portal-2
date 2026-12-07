@@ -468,7 +468,7 @@ function installFactionModel(group,asset){
    model.updateMatrixWorld(true);
    if(leg.foot.parent){leg.foot.parent.updateMatrixWorld(true);leg.foot.position.copy(leg.foot.parent.worldToLocal(leg.lock.clone()));model.updateMatrixWorld(true)}
   }
-  lastActorPosition.copy(actorPosition);
+  lastActorPosition=actorPosition.clone();
  };
  const mixer=new THREE.AnimationMixer(model),clips=Array.isArray(asset.animations)?asset.animations:[];
  const clipName=clip=>(clip.name||'').toLowerCase().replace(/[^a-z0-9]+/g,'_');
