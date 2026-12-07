@@ -241,6 +241,17 @@ jobs:
             });
             const assetStatus = await desktop.locator('#assetLoading').innerText();
             if (!assetStatus.includes('5 / 5')) throw new Error('Character asset loading status did not complete: ' + assetStatus);
+            await desktop.waitForFunction(() => {
+              const button = document.querySelector('#start');
+              return !!button && !button.disabled;
+            }, null, { timeout: 5000 });
+            const startReadiness = await desktop.locator('#start').evaluate(button => ({
+              disabled: button.disabled,
+              label: button.textContent.trim()
+            }));
+            if (startReadiness.disabled || !/ENTER/.test(startReadiness.label)) {
+              throw new Error('Match start unlocked before the complete character roster was ready: ' + JSON.stringify(startReadiness));
+            }
             const audioStatus = await desktop.evaluate(() => window.__RIFTWAR_TEST__.audioDiagnostics());
             if (!audioStatus.context || audioStatus.musicVoices !== 4 || !audioStatus.ambient) {
               throw new Error('Original adaptive audio system did not initialise: ' + JSON.stringify(audioStatus));
