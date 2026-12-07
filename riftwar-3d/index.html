@@ -533,7 +533,7 @@ async function loadPlayerModel(){
  try{const asset=await loadCharacterAsset(playerModelUrl);installFactionModel(player.group,asset)}
  catch(err){keepProceduralActor(player.group,'Mage asset load failed');console.warn('RIFTWAR Mage asset unavailable; procedural fallback retained',err)}
 }
-async async function loadFactionModel(team){
+async function loadFactionModel(team){
  // Load both roles even before the first match. The title screen starts asset loading
  // before reset() creates troops, so deriving roles from allies/enemies here returned
  // an empty list and permanently left every troop on the procedural placeholder.
