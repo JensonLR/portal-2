@@ -833,7 +833,7 @@ if(new URLSearchParams(location.search).get('test')==='1'){
   squadFocusSnapshot(){return {arcanum:squadFocus[1].target?{team:squadFocus[1].target.team,kind:squadFocus[1].target.kind||'player',alive:squadFocus[1].target.alive}:null,hollow:squadFocus[2].target?{team:squadFocus[2].target.team,kind:squadFocus[2].target.kind||'player',alive:squadFocus[2].target.alive}:null}},
   projectileCollisionProbe(){const obstacle=worldColliders.find(item=>item.type==='tree'||item.type==='rock');return projectileBlocker(new THREE.Vector3(obstacle.x,1,obstacle.z))?.type||null},
   collisionProbe(){const obstacle=worldColliders.find(item=>item.type==='tree'||item.type==='rock');const actor={x:obstacle.x,z:obstacle.z};resolveWorldCollision(actor,actor.x,actor.z,.55);return {distance:Math.hypot(actor.x-obstacle.x,actor.z-obstacle.z),minimum:obstacle.r+.55,type:obstacle.type}},
-  state(){return {started,ended,paused,gameTime,activeDifficulty,player:{x:player.x,z:player.z,stamina:player.stamina,sprinting:player.sprinting,mobileSprinting},spawn:{...playerSpawn},graphics:{shadows:renderer.shadowMap.enabled,bloom:!!bloomPass},killChain,matchStats:{...matchStats},profile:{...profile},settings:{...settings}}},
+  state(){return {started,ended,paused,gameTime,activeDifficulty,player:{x:player.x,z:player.z,stamina:player.stamina,sprinting:player.sprinting,mobileSprinting},spawn:{...playerSpawn,clearance:worldColliders.reduce((min,o)=>Math.min(min,Math.hypot(playerSpawn.x-o.x,playerSpawn.z-o.z)-o.r),Infinity)},graphics:{shadows:renderer.shadowMap.enabled,bloom:!!bloomPass},killChain,matchStats:{...matchStats},profile:{...profile},settings:{...settings}}},
   audioDiagnostics(){return {context:!!audioCtx,state:audioCtx?.state||'unavailable',musicVoices:musicVoices.length,ambient:!!audioMaster}},
   resetProbe(){player.cool=1;player.blink=1;player.ward=1;cameraShake=1;damageFlash=1;keys.w=true;moveTouch={x:1,y:1};reset();return {cool:player.cool,blink:player.blink,ward:player.ward,cameraShake,damageFlash,move:getMove(),effects:effects.length,bolts:bolts.length,allies:allies.length,enemies:enemies.length,started,paused,ended}},
   finishSampleMatch(){matchStats={kills:4,deaths:1,captures:2,damageDealt:310,damageTaken:74,rifts:3};finish(true)},
@@ -850,6 +850,23 @@ if(new URLSearchParams(location.search).get('test')==='1'){
     return {samples,safe,clearance:best};
   },
   setMoveInput(x,y){moveTouch={x,y}},
+  positionPlayerInClearTestLane(){
+    let best={x:0,z:30,score:-Infinity};
+    for(let x=-54;x<=54;x+=2)for(let z=-36;z<=36;z+=2){
+      if(Math.abs(x)>56&&Math.abs(z)<12)continue;
+      let clearance=Infinity;
+      for(let step=-4;step<=4;step+=1){
+        for(const [dx,dz] of [[step,0],[0,step]]){
+          const px=x+dx,pz=z+dz;
+          for(const o of worldColliders)clearance=Math.min(clearance,Math.hypot(px-o.x,pz-o.z)-o.r);
+        }
+      }
+      if(clearance>best.score)best={x,z,score:clearance};
+    }
+    player.x=best.x;player.z=best.z;player.vx=0;player.vz=0;player.facing=Math.PI;
+    player.group.position.set(best.x,0,best.z);player.group.rotation.set(0,Math.PI,0);
+    yaw=0;cameraYaw=0;cameraSnap=true;return best;
+  },
   setAim(value){desktopAiming=!!value;syncAiming()},
   playDirectionalBlink(x,z){const g=player.group;g.userData.setMoveBlend(1,1,x,z);g.userData.playBlink?.();return g.userData.assetActions?.lastOneShot||null},
   playMageActions(){const g=player.group,a=g.userData.assetActions;g.userData.playAttack?.();const attack=a?.lastOneShot;g.userData.playAbility?.();const ability=a?.lastOneShot;g.userData.playRift?.();const rift=a?.lastOneShot;g.userData.playHit?.();const hit=a?.lastOneShot;g.userData.playCheer?.();const cheer=a?.lastOneShot;g.userData.playInteract?.();const interact=a?.lastOneShot;return {attack,ability,rift,hit,cheer,interact}},
