@@ -138,6 +138,11 @@ jobs:
           try {
             const desktop = await browser.newPage({ viewport: { width: 1365, height: 768 } });
             await boot(desktop, false);
+            const initialState = await desktop.evaluate(() => window.__RIFTWAR_TEST__.state());
+            if (initialState.spawn.clearance < 1.5 || Math.hypot(initialState.player.x - initialState.spawn.x, initialState.player.z - initialState.spawn.z) > 0.01) {
+              throw new Error('Hero did not start at a collision-safe spawn: ' + JSON.stringify({ spawn: initialState.spawn, player: initialState.player }));
+            }
+            console.log('RIFTWAR desktop boot and collision-safe spawn passed.');
 
             // Release-shell regression: pause freezes simulation, settings persist, guide is reachable.
             const beforePauseState = await desktop.evaluate(() => window.__RIFTWAR_TEST__.state());
