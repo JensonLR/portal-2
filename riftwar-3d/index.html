@@ -445,9 +445,10 @@ function installFactionModel(group,asset){
   for(const leg of plantedLegs){
    let footWorld=leg.foot.getWorldPosition(new THREE.Vector3());
    const verticalSpeed=leg.lastY===null?Infinity:(footWorld.y-leg.lastY)/dt;
-   if(leg.lock&&footWorld.y>.72)leg.lock=null;
-   if(leg.lock&&leg.lockActorPosition&&moveDirection.lengthSq()>.5&&actorPosition.clone().sub(leg.lockActorPosition).dot(moveDirection)>.52)leg.lock=null;
-   if(!leg.lock&&footWorld.y<.55&&Math.abs(verticalSpeed)<1.6){leg.lock=footWorld.clone();leg.lockActorPosition=actorPosition.clone()}
+   let released=false;
+   if(leg.lock&&footWorld.y>.72){leg.lock=null;leg.lockActorPosition=null;released=true}
+   if(leg.lock&&leg.lockActorPosition&&moveDirection.lengthSq()>.5&&actorPosition.clone().sub(leg.lockActorPosition).dot(moveDirection)>.52){leg.lock=null;leg.lockActorPosition=null;released=true}
+   if(!leg.lock&&!released&&footWorld.y<.55&&Math.abs(verticalSpeed)<1.6){leg.lock=footWorld.clone();leg.lockActorPosition=actorPosition.clone()}
    leg.lastY=footWorld.y;if(!leg.lock)continue;
    const hipWorld=leg.hip.getWorldPosition(new THREE.Vector3()),kneeWorld=leg.knee.getWorldPosition(new THREE.Vector3());
    footWorld=leg.foot.getWorldPosition(new THREE.Vector3());
