@@ -222,7 +222,7 @@ const portals=[makePortal(-31,0,Math.PI/2,0,{pairId:'ancient',side:0,owner:0}),m
 function portalExit(portal){return portals.find(other=>other!==portal&&other.pairId===portal.pairId&&other.active)||null}
 function damagePortal(portal,damage,team){if(!portal?.active||!portal.built||portal.owner===team)return false;portal.hp=Math.max(0,portal.hp-damage);portal.inner.material.uniforms.uTint.value.setHex(portal.owner===1?0x62d9f0:0xff6f65);if(portal.hp<=0){portal.active=false;portal.group.visible=false;if(team===1){matchStats.portalsDestroyed++;gainAether(12);toast('HOLLOW RIFT GATE COLLAPSED · +12 AETHER')}else toast('YOUR RIFT GATE DESTROYED');sfx('capture')}return true}
 // Procedural battle-mage and troop models: no external model downloads.
-function humanoid(team,kind='soldier'){
+function humanoid(team,kind='soldier',isPlayer=false){
  const g=new THREE.Group();g.userData.kind=kind;g.userData.team=team;
  const rig=new THREE.Group(),upper=new THREE.Group(),lower=new THREE.Group();g.add(rig);rig.add(lower,upper);
  const contactShadow=new THREE.Mesh(new THREE.CircleGeometry(.66,28),new THREE.MeshBasicMaterial({color:0x030711,transparent:true,opacity:.28,depthWrite:false}));
@@ -271,7 +271,7 @@ function humanoid(team,kind='soldier'){
   const bow=cylinder(arms[1],.12,-.35,.04,.07,.1,1.0,mats.leather,7);bow.rotation.z=-.08;
   sphere(arms[1],.12,.2,.04,.13,glow,8);
  }
- g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+ g.traverse(o=>{if(o.isMesh){o.castShadow=isPlayer;o.receiveShadow=false}});
  g.userData.proceduralRig=rig;g.userData.proceduralLegs=legs;
  g.userData.animationDiagnostics={mode:'procedural',reason:'asset-pending',clipNames:[],selected:{},hasLocomotion:false,legBones:[],footBones:[]};
  g.userData.tick=(t,gait)=>{
@@ -312,7 +312,7 @@ function humanoid(team,kind='soldier'){
  return g;
 }
 scene.traverse(o=>{if(o.isMesh&&o.visible){o.layers.enable(1);cameraBlockers.push(o)}});
-const player={group:humanoid(1,'mage'),x:-57,z:0,vx:0,vz:0,facing:0,hp:100,maxHp:100,mana:100,ward:0,blink:0,cool:0,stamina:100,staminaDelay:0,sprinting:false,sprintVisual:0,alive:true,team:1};scene.add(player.group);player.group.position.set(player.x,0,player.z);
+const player={group:humanoid(1,'mage',true),x:-57,z:0,vx:0,vz:0,facing:0,hp:100,maxHp:100,mana:100,ward:0,blink:0,cool:0,stamina:100,staminaDelay:0,sprinting:false,sprintVisual:0,alive:true,team:1};scene.add(player.group);player.group.position.set(player.x,0,player.z);
 const allies=[],enemies=[],allTroops=[],bolts=[],effects=[];
 const squadFocus={1:{target:null,timer:0},2:{target:null,timer:0}};
 // Slow drifting motes catch the light and give the battlefield depth without heavy post-processing.
@@ -349,7 +349,7 @@ function installFactionModel(group,asset){
  const isKayKit=asset.userData?.source==='kaykit';
  const model=cloneSkeleton(asset.scene),bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),scale=2.75/Math.max(size.y,.01);
  model.scale.setScalar(scale);model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
- model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material&&!isKayKit)o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone()}});
+ model.traverse(o=>{if(o.isMesh){o.castShadow=group===player.group;o.receiveShadow=false;if(o.material&&!isKayKit)o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone()}});
  for(const child of [...group.children])child.visible=child===group.userData.contactShadow;group.add(model);
  if(!isKayKit&&group.userData.kind==='knight'){
   const armour=new THREE.Group(),shieldShape=new THREE.Shape();shieldShape.moveTo(-.28,.48);shieldShape.lineTo(.28,.48);shieldShape.lineTo(.24,-.18);shieldShape.lineTo(0,-.52);shieldShape.lineTo(-.24,-.18);shieldShape.closePath();
