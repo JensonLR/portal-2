@@ -427,7 +427,8 @@ function installFactionModel(group,asset){
  const bindScales=[];model.traverse(o=>bindScales.push({object:o,scale:o.scale.clone()}));
  group.userData.restoreRigScales=()=>{for(const item of bindScales){const v=item.object.scale;if(Math.abs(v.x-item.scale.x)>.015||Math.abs(v.y-item.scale.y)>.015||Math.abs(v.z-item.scale.z)>.015)v.copy(item.scale)}};
  const findBoneExact=name=>{let found=null;model.traverse(o=>{if(!found&&o.isBone&&o.name.toLowerCase()===name)found=o});return found};
- const plantedLegs=['l','r'].map(side=>({hip:findBoneExact('upperleg'+side),knee:findBoneExact('lowerleg'+side),foot:findBoneExact('foot'+side),lock:null,lastY:null})).filter(leg=>leg.hip&&leg.knee&&leg.foot);
+ const plantedLegs=['l','r'].map(side=>({hip:findBoneExact('upperleg'+side),knee:findBoneExact('lowerleg'+side),foot:findBoneExact('foot'+side),lock:null,lockActorPosition:null,lastY:null})).filter(leg=>leg.hip&&leg.knee&&leg.foot);
+ let lastActorPosition=null;
  const applyWorldRotation=(bone,from,to)=>{
   if(!bone||!bone.parent||from.lengthSq()<1e-8||to.lengthSq()<1e-8)return;
   const worldDelta=new THREE.Quaternion().setFromUnitVectors(from.clone().normalize(),to.clone().normalize());
@@ -435,17 +436,18 @@ function installFactionModel(group,asset){
   const localDelta=parentWorld.clone().invert().multiply(worldDelta).multiply(parentWorld);
   bone.quaternion.premultiply(localDelta);bone.updateMatrixWorld(true);
  };
- group.userData.clearFootPlanting=()=>{for(const leg of plantedLegs){leg.lock=null;leg.lastY=null}};
- group.userData.footPlantingDiagnostics=()=>plantedLegs.map(leg=>({name:leg.foot.name,locked:!!leg.lock,lastY:leg.lastY,lock:leg.lock?.toArray()||null,foot:leg.foot.getWorldPosition(new THREE.Vector3()).toArray()}));
+ group.userData.clearFootPlanting=()=>{for(const leg of plantedLegs){leg.lock=null;leg.lockActorPosition=null;leg.lastY=null}lastActorPosition=null};
+ group.userData.footPlantingDiagnostics=()=>plantedLegs.map(leg=>({name:leg.foot.name,locked:!!leg.lock,lastY:leg.lastY,lock:leg.lock?.toArray()||null,lockActor:leg.lockActorPosition?.toArray()||null,foot:leg.foot.getWorldPosition(new THREE.Vector3()).toArray()}));
  group.userData.applyFootPlanting=(delta,worldSpeed)=>{
-  const dt=Math.max(.001,delta||1/60),speed=Math.max(0,Number(worldSpeed)||0);
+  const dt=Math.max(.001,delta||1/60),speed=Math.max(0,Number(worldSpeed)||0),actorPosition=group.position.clone(),actorDelta=lastActorPosition?actorPosition.clone().sub(lastActorPosition):new THREE.Vector3(),moveDirection=actorDelta.lengthSq()>.00001?actorDelta.normalize():new THREE.Vector3();
   if(speed<.35){group.userData.clearFootPlanting();return}
   model.updateMatrixWorld(true);
   for(const leg of plantedLegs){
    let footWorld=leg.foot.getWorldPosition(new THREE.Vector3());
    const verticalSpeed=leg.lastY===null?Infinity:(footWorld.y-leg.lastY)/dt;
    if(leg.lock&&footWorld.y>.72)leg.lock=null;
-   if(!leg.lock&&footWorld.y<.55&&Math.abs(verticalSpeed)<1.6)leg.lock=footWorld.clone();
+   if(leg.lock&&leg.lockActorPosition&&moveDirection.lengthSq()>.5&&actorPosition.clone().sub(leg.lockActorPosition).dot(moveDirection)>.52)leg.lock=null;
+   if(!leg.lock&&footWorld.y<.55&&Math.abs(verticalSpeed)<1.6){leg.lock=footWorld.clone();leg.lockActorPosition=actorPosition.clone()}
    leg.lastY=footWorld.y;if(!leg.lock)continue;
    const hipWorld=leg.hip.getWorldPosition(new THREE.Vector3()),kneeWorld=leg.knee.getWorldPosition(new THREE.Vector3());
    footWorld=leg.foot.getWorldPosition(new THREE.Vector3());
@@ -464,7 +466,9 @@ function installFactionModel(group,asset){
    const movedKnee=leg.knee.getWorldPosition(new THREE.Vector3()),movedFoot=leg.foot.getWorldPosition(new THREE.Vector3());
    applyWorldRotation(leg.knee,movedFoot.clone().sub(movedKnee),leg.lock.clone().sub(movedKnee));
    model.updateMatrixWorld(true);
+   if(leg.foot.parent){leg.foot.parent.updateMatrixWorld(true);leg.foot.position.copy(leg.foot.parent.worldToLocal(leg.lock.clone()));model.updateMatrixWorld(true)}
   }
+  lastActorPosition.copy(actorPosition);
  };
  const mixer=new THREE.AnimationMixer(model),clips=Array.isArray(asset.animations)?asset.animations:[];
  const clipName=clip=>(clip.name||'').toLowerCase().replace(/[^a-z0-9]+/g,'_');
