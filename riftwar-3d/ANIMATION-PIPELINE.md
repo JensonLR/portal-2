@@ -27,7 +27,7 @@ The fallback rig has separate upper- and lower-body groups. Each leg is solved a
 - Foot orientation follows the movement vector, including backwards and sideways movement.
 - Upper-body bob, lean, arm counter-swing and cape motion are driven by the same gait state.
 
-The controller receives local movement direction and measured world speed. It does not infer movement from target distance. A soft contact shadow remains visible under both the rigged model and the fallback.
+The controller receives local movement direction and measured world speed from actual frame displacement. It does not infer movement from target distance or requested velocity. Walk, run, backward and strafe clip playback rates are calibrated against measured speed, scaled character height and each clip's duration rather than using a fixed animation rate. This keeps foot-cycle cadence aligned with real travel speed during player movement, sprinting and AI locomotion. A soft contact shadow remains visible under both the rigged model and the fallback.
 
 ## Rigged GLB animation
 
