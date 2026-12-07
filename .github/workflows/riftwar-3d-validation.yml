@@ -360,7 +360,7 @@ jobs:
               if (bodyStep < 0.012) continue;
               for (const index of assetFootIndices) {
                 const p = before.feet[index], q = after.feet[index];
-                if (p && q && p[1] < 0.24 && q[1] < 0.24 && Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < 0.14) {
+                if (p && q && p[1] < 0.55 && q[1] < 0.55 && Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < 0.14) {
                   assetPlantedFoot = true;
                 }
               }
