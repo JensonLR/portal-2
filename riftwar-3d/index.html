@@ -856,16 +856,15 @@ if(new URLSearchParams(location.search).get('test')==='1'){
   setMoveInput(x,y){moveTouch={x,y}},
   positionPlayerInClearTestLane(){
     let best={x:0,z:30,score:-Infinity};
-    for(let x=-54;x<=54;x+=2)for(let z=-36;z<=36;z+=2){
-      if(Math.abs(x)>56&&Math.abs(z)<12)continue;
+    const samples=24,radius=4.5;
+    for(let x=-48;x<=48;x+=1)for(let z=-36;z<=36;z+=1){
       let clearance=Infinity;
-      for(let step=-4;step<=4;step+=1){
-        for(const [dx,dz] of [[step,0],[0,step]]){
-          const px=x+dx,pz=z+dz;
-          for(const o of worldColliders)clearance=Math.min(clearance,Math.hypot(px-o.x,pz-o.z)-o.r);
-        }
+      for(let ring=0;ring<=2;ring++)for(let i=0;i<samples;i++){
+        const angle=i/samples*Math.PI*2,px=x+Math.cos(angle)*radius*ring/2,pz=z+Math.sin(angle)*radius*ring/2;
+        for(const o of worldColliders)clearance=Math.min(clearance,Math.hypot(px-o.x,pz-o.z)-o.r);
       }
-      if(clearance>best.score)best={x,z,score:clearance};
+      const score=clearance-Math.hypot(x,z-30)*.012;
+      if(score>best.score)best={x,z,score,clearance};
     }
     player.x=best.x;player.z=best.z;player.vx=0;player.vz=0;player.facing=Math.PI;
     player.group.position.set(best.x,0,best.z);player.group.rotation.set(0,Math.PI,0);
