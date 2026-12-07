@@ -384,34 +384,23 @@ jobs:
             }
             await desktop.evaluate(() => window.__RIFTWAR_TEST__.resetPlayer());
 
-            // Verify the procedural fallback independently, including actual foot planting.
-            await desktop.evaluate(() => {
-              window.__RIFTWAR_TEST__.resetPlayer();
-              window.__RIFTWAR_TEST__.forceProcedural();
-            });
-            await desktop.keyboard.down('w');
-            const startPose = await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshot());
-            await desktop.waitForTimeout(900);
-            const endPose = await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshot());
-            await desktop.keyboard.up('w');
-
+            // Verify procedural fallback movement and foot planting with controlled simulation steps.
+            await desktop.evaluate(() => window.__RIFTWAR_TEST__.forceProcedural());
+            const gaitProbe = await desktop.evaluate(() => window.__RIFTWAR_TEST__.proceduralGaitProbe());
+            const gaitSamples = gaitProbe.samples;
+            const startPose = gaitSamples[0], endPose = gaitSamples[gaitSamples.length - 1];
             const travelled = Math.hypot(endPose.x - startPose.x, endPose.z - startPose.z);
             const poseDelta = Math.max(0, ...startPose.legPose.flatMap((leg, i) =>
               leg.map((value, j) => Math.abs(value - (endPose.legPose[i]?.[j] ?? value)))
             ));
-            console.log('Locomotion diagnostics:', JSON.stringify({ initialRig, factionRigs, assetStart, assetEnd, assetPoseDelta, assetPlantedFoot, mageActions, knightActions, soldierActions, aiMovingAnimated, aiGaitSamples, deathAction, dodgeAction, strafeA: strafeA.moveMode, strafeB: strafeB.moveMode, backwards: backwards.moveMode, startPose, endPose, runtimeErrors, runtimeLogs }));
-            if (travelled < 0.35) throw new Error('Player did not travel when W was held');
+            console.log('Procedural gait diagnostics:', JSON.stringify({
+              distance: travelled, poseDelta, clearance: gaitProbe.clearance, safe: gaitProbe.safe,
+              paused: endPose.paused, simulatedSeconds: endPose.gameTime - startPose.gameTime
+            }));
+            if (travelled < 0.35) throw new Error('Procedural fallback did not move during controlled simulation steps');
             if (poseDelta < 0.015) throw new Error('Procedural lower-body gait did not animate');
 
             // A planted foot should remain nearly stationary in world space while the body advances.
-            await desktop.evaluate(() => window.__RIFTWAR_TEST__.resetPlayer());
-            await desktop.keyboard.down('w');
-            const gaitSamples = [];
-            for (let i = 0; i < 16; i++) {
-              await desktop.waitForTimeout(55);
-              gaitSamples.push(await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshot()));
-            }
-            await desktop.keyboard.up('w');
             let plantedFoot = false;
             for (let i = 1; i < gaitSamples.length; i++) {
               const a = gaitSamples[i - 1], b = gaitSamples[i];
