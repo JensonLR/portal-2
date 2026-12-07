@@ -249,7 +249,7 @@ jobs:
               disabled: button.disabled,
               label: button.textContent.trim()
             }));
-            if (startReadiness.disabled || !/ENTER/.test(startReadiness.label)) {
+            if (startReadiness.disabled || !/(ENTER|FIGHT AGAIN)/.test(startReadiness.label)) {
               throw new Error('Match start unlocked before the complete character roster was ready: ' + JSON.stringify(startReadiness));
             }
             const audioStatus = await desktop.evaluate(() => window.__RIFTWAR_TEST__.audioDiagnostics());
