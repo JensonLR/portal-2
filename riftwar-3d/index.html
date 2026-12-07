@@ -347,7 +347,7 @@ function updateAssetProgress(){
   ?(characterAssetsFailed?'FALLBACK RIGS READY · '+complete+' / '+total:'VANGUARD ASSEMBLED · '+complete+' / '+total)
   :'SUMMONING THE VANGUARD · '+complete+' / '+total;
  const startButton=$('start');
- if(startButton&&!started&&!ended){
+ if(startButton){
   startButton.disabled=!characterAssetsReady;
   startButton.textContent=characterAssetsReady
    ?(characterAssetsFailed?'ENTER · FALLBACK RIGS READY':'ENTER THE FRACTURE')
