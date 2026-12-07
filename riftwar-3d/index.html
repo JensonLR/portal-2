@@ -230,6 +230,7 @@ function humanoid(team,kind='soldier',isPlayer=false){
  const rig=new THREE.Group(),upper=new THREE.Group(),lower=new THREE.Group();g.add(rig);rig.add(lower,upper);
  const contactShadow=new THREE.Mesh(new THREE.CircleGeometry(.66,28),new THREE.MeshBasicMaterial({color:0x030711,transparent:true,opacity:.28,depthWrite:false}));
  contactShadow.rotation.x=-Math.PI/2;contactShadow.position.y=.018;contactShadow.scale.set(1,.62,1);contactShadow.renderOrder=1;g.add(contactShadow);g.userData.contactShadow=contactShadow;
+ const factionMarker=new THREE.Mesh(new THREE.TorusGeometry(.48,.045,8,36),new THREE.MeshBasicMaterial({color:team===1?0x65dff4:0xff756f,transparent:true,opacity:.9,depthWrite:false}));factionMarker.rotation.x=-Math.PI/2;factionMarker.position.y=.045;factionMarker.renderOrder=2;g.add(factionMarker);g.userData.factionMarker=factionMarker;
  const robe=team===1?mats.robe:mats.enemyRobe,trim=team===1?mats.blue:mats.red,glow=team===1?mats.blueGlow:mats.redGlow,hero=kind==='mage';
  const legs=[],axisY=new THREE.Vector3(0,1,0);
  for(const side of [-1,1]){
@@ -398,6 +399,12 @@ function installFactionModel(group,asset){
   torso:findBone(/torso|spine|chest/i),
   head:findBone(/head/i)
  };
+ // KayKit action clips contain scale tracks on some armature/prop nodes. Letting those
+ // tracks write arbitrary scale values is what makes hands, forearms and held weapons
+ // balloon during one-shots. Preserve the imported bind pose and restore it after every
+ // mixer tick; rotations and translations remain fully animated.
+ const bindScales=[];model.traverse(o=>bindScales.push({object:o,scale:o.scale.clone()}));
+ group.userData.restoreRigScales=()=>{for(const item of bindScales){const v=item.object.scale;if(Math.abs(v.x-item.scale.x)>.015||Math.abs(v.y-item.scale.y)>.015||Math.abs(v.z-item.scale.z)>.015)v.copy(item.scale)}};
  const mixer=new THREE.AnimationMixer(model),clips=Array.isArray(asset.animations)?asset.animations:[];
  const clipName=clip=>(clip.name||'').toLowerCase().replace(/[^a-z0-9]+/g,'_');
  const findClip=pattern=>clips.find(c=>pattern.test(clipName(c)))||null;
@@ -526,15 +533,20 @@ async function loadPlayerModel(){
  try{const asset=await loadCharacterAsset(playerModelUrl);installFactionModel(player.group,asset)}
  catch(err){keepProceduralActor(player.group,'Mage asset load failed');console.warn('RIFTWAR Mage asset unavailable; procedural fallback retained',err)}
 }
-async function loadFactionModel(team){
- const actors=team===1?allies:enemies,roles=[...new Set(actors.map(actorRole))];
+async async function loadFactionModel(team){
+ // Load both roles even before the first match. The title screen starts asset loading
+ // before reset() creates troops, so deriving roles from allies/enemies here returned
+ // an empty list and permanently left every troop on the procedural placeholder.
+ const roles=['knight','soldier'];
  await Promise.all(roles.map(async role=>{
   const url=factionModelUrls[team][role];
   try{
    const asset=await loadCharacterAsset(url);factionModels[team][role]=asset;
-   actors.filter(actor=>actorRole(actor)===role).forEach(actor=>installCachedCharacter(actor,team));
+   const actors=(team===1?allies:enemies).filter(actor=>actorRole(actor)===role);
+   actors.forEach(actor=>installCachedCharacter(actor,team));
   }catch(err){
-   actors.filter(actor=>actorRole(actor)===role).forEach(actor=>keepProceduralActor(actor.group,'KayKit faction asset load failed'));
+   const actors=(team===1?allies:enemies).filter(actor=>actorRole(actor)===role);
+   actors.forEach(actor=>keepProceduralActor(actor.group,'KayKit faction asset load failed'));
    console.warn('RIFTWAR faction asset unavailable; procedural fallback retained',team,role,err)
   }
  }));
@@ -668,7 +680,7 @@ const wanted=aiming?cameraYaw+Math.PI:(wishLen>.16?Math.atan2(wishX,wishZ):camer
 const previousPlayerX=player.x,previousPlayerZ=player.z;player.x=clamp(player.x+player.vx*dt,-74,74);player.z=clamp(player.z+player.vz*dt,-50,50);player.group.rotation.y=player.facing;if(speed>.1)portalTransport(player);resolveWorldCollision(player,previousPlayerX,previousPlayerZ,.55);player.group.position.set(player.x,0,player.z);
 player.group.position.y=0;const playerLocalX=player.vx*Math.cos(player.facing)-player.vz*Math.sin(player.facing),playerLocalZ=player.vx*Math.sin(player.facing)+player.vz*Math.cos(player.facing);if(player.group.userData.tick)player.group.userData.tick(gameTime,{localX:playerLocalX,localZ:playerLocalZ,speed:player.alive?speed:0});
 if(player.alive){if(player.group.userData.setMoveBlend)player.group.userData.setMoveBlend(animationBlend,dt,playerLocalX,playerLocalZ,speed);else if(player.group.userData.setMoving)player.group.userData.setMoving(animationBlend>.08)}
-clearWizardGesturePose(player.group);if(player.group.userData.assetMixer&&player.group.userData.assetModel?.visible)player.group.userData.assetMixer.update(dt);updateWizardGesture(player.group,dt);if(player.group.userData.wardVisual){player.group.userData.wardVisual.visible=player.ward>0;player.group.userData.wardVisual.rotation.y=Math.sin(gameTime*2.1)*.025}if(player.group.userData.staffProp){const staff=player.group.userData.staffProp;staff.rotation.z=Math.sin(gameTime*1.7)*.035;staff.rotation.x=Math.sin(gameTime*1.2)*.018;const pulse=1+Math.sin(gameTime*4.8)*.085;if(staff.userData.gem){staff.userData.gem.scale.setScalar(pulse);staff.userData.gem.rotation.set(gameTime*.45,gameTime*.8,gameTime*.3)}if(staff.userData.heart)staff.userData.heart.scale.setScalar(1+Math.sin(gameTime*7)*.13);staff.userData.shards?.forEach((shard,i)=>{const a=gameTime*1.45+i*Math.PI*2/3;shard.position.set(Math.cos(a)*.31,2.72+Math.sin(a)*.29,Math.sin(a*1.7)*.09);shard.rotation.set(a*.8,a*1.2,a)})}
+clearWizardGesturePose(player.group);if(player.group.userData.assetMixer&&player.group.userData.assetModel?.visible){player.group.userData.assetMixer.update(dt);player.group.userData.restoreRigScales?.()}updateWizardGesture(player.group,dt);if(player.group.userData.wardVisual){player.group.userData.wardVisual.visible=player.ward>0;player.group.userData.wardVisual.rotation.y=Math.sin(gameTime*2.1)*.025}if(player.group.userData.staffProp){const staff=player.group.userData.staffProp;staff.rotation.z=Math.sin(gameTime*1.7)*.035;staff.rotation.x=Math.sin(gameTime*1.2)*.018;const pulse=1+Math.sin(gameTime*4.8)*.085;if(staff.userData.gem){staff.userData.gem.scale.setScalar(pulse);staff.userData.gem.rotation.set(gameTime*.45,gameTime*.8,gameTime*.3)}if(staff.userData.heart)staff.userData.heart.scale.setScalar(1+Math.sin(gameTime*7)*.13);staff.userData.shards?.forEach((shard,i)=>{const a=gameTime*1.45+i*Math.PI*2/3;shard.position.set(Math.cos(a)*.31,2.72+Math.sin(a)*.29,Math.sin(a*1.7)*.09);shard.rotation.set(a*.8,a*1.2,a)})}
 // Close over-the-shoulder camera with independent aim smoothing.
 cameraPitch+=(pitch-cameraPitch)*(1-Math.exp(-15*dt));cameraAimBlend+=((aiming?1:0)-cameraAimBlend)*(1-Math.exp(-14*dt));
 const target=new THREE.Vector3(player.x,1.82,player.z);
@@ -691,7 +703,7 @@ for(const u of allTroops){if(!u.alive){if(u.deathTimer>0){u.deathTimer=Math.max(
   if(d>7.5){const dx=(dest.x-u.x)/Math.max(d,.001),dz=(dest.z-u.z)/Math.max(d,.001),sep=unitSeparation(u),sx=dx+sep.x*.72,sz=dz+sep.z*.72,sl=Math.hypot(sx,sz)||1;u.x+=sx/sl*u.speed*dt;u.z+=sz/sl*u.speed*dt}
   else{if(d<5.4){const dx=(u.x-dest.x)/Math.max(d,.001),dz=(u.z-dest.z)/Math.max(d,.001),sep=unitSeparation(u),sx=dx+sep.x*.45,sz=dz+sep.z*.45,sl=Math.hypot(sx,sz)||1;u.x+=sx/sl*u.speed*.72*dt;u.z+=sz/sl*u.speed*.72*dt}if(u.fire<=0){u.fire=1.35+Math.random()*.45;u.group.userData.playAttack?.();const start=new THREE.Vector3(u.x,1.8,u.z),end=new THREE.Vector3(dest.x,1.5,dest.z),v=end.sub(start).normalize().multiplyScalar(22);const mesh=createArcBoltVisual(u.team);mesh.scale.setScalar(.72);mesh.position.copy(start);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),v.clone().normalize());scene.add(mesh);bolts.push({mesh,pos:start,vel:v,team:u.team,damage:12*(u.team===2?getDifficulty().enemyDamage:1),life:2,trailTimer:0})}}
  }
-}else if(d>3){const dx=(dest.x-u.x)/d,dz=(dest.z-u.z)/d,sep=unitSeparation(u),sx=dx+sep.x*.72,sz=dz+sep.z*.72,sl=Math.hypot(sx,sz)||1;u.x+=sx/sl*u.speed*dt;u.z+=sz/sl*u.speed*dt;}resolveWorldCollision(u,previousX,previousZ,.5);u.group.position.set(u.x,0,u.z);const troopVX=(u.x-previousX)/Math.max(dt,.001),troopVZ=(u.z-previousZ)/Math.max(dt,.001),troopSpeed=Math.hypot(troopVX,troopVZ),troopLocalX=troopVX*Math.cos(u.group.rotation.y)-troopVZ*Math.sin(u.group.rotation.y),troopLocalZ=troopVX*Math.sin(u.group.rotation.y)+troopVZ*Math.cos(u.group.rotation.y);if(u.group.userData.tick)u.group.userData.tick(gameTime,{localX:troopLocalX,localZ:troopLocalZ,speed:troopSpeed});if(u.group.userData.setMoveBlend)u.group.userData.setMoveBlend(clamp(troopSpeed/Math.max(u.speed,.01),0,1),dt,troopLocalX,troopLocalZ,troopSpeed);else if(u.group.userData.setMoving)u.group.userData.setMoving(troopSpeed>.08);clearWizardGesturePose(u.group);if(u.group.userData.assetMixer)u.group.userData.assetMixer.update(dt);updateWizardGesture(u.group,dt);portalTransport(u)}
+}else if(d>3){const dx=(dest.x-u.x)/d,dz=(dest.z-u.z)/d,sep=unitSeparation(u),sx=dx+sep.x*.72,sz=dz+sep.z*.72,sl=Math.hypot(sx,sz)||1;u.x+=sx/sl*u.speed*dt;u.z+=sz/sl*u.speed*dt;}resolveWorldCollision(u,previousX,previousZ,.5);u.group.position.set(u.x,0,u.z);const troopVX=(u.x-previousX)/Math.max(dt,.001),troopVZ=(u.z-previousZ)/Math.max(dt,.001),troopSpeed=Math.hypot(troopVX,troopVZ),troopLocalX=troopVX*Math.cos(u.group.rotation.y)-troopVZ*Math.sin(u.group.rotation.y),troopLocalZ=troopVX*Math.sin(u.group.rotation.y)+troopVZ*Math.cos(u.group.rotation.y);if(u.group.userData.tick)u.group.userData.tick(gameTime,{localX:troopLocalX,localZ:troopLocalZ,speed:troopSpeed});if(u.group.userData.setMoveBlend)u.group.userData.setMoveBlend(clamp(troopSpeed/Math.max(u.speed,.01),0,1),dt,troopLocalX,troopLocalZ,troopSpeed);else if(u.group.userData.setMoving)u.group.userData.setMoving(troopSpeed>.08);clearWizardGesturePose(u.group);if(u.group.userData.assetMixer){u.group.userData.assetMixer.update(dt);u.group.userData.restoreRigScales?.()}updateWizardGesture(u.group,dt);portalTransport(u)}
 // Capture points are contested by nearby living units.
 for(const a of anchors){let blue=0,red=0;if(player.alive&&dist2(player,a)<9)blue+=1;for(const u of allies)if(u.alive&&dist2(u,a)<9)blue+=1;for(const u of enemies)if(u.alive&&dist2(u,a)<9)red+=1;a.contested=blue>0&&red>0;if(blue!==red){a.progress=clamp(a.progress+Math.sign(blue-red)*dt*.2,-1,1);if(a.progress>=1&&a.owner!==1){a.owner=1;matchStats.captures++;gainAether(15);allTroops.forEach(u=>u.targetAnchor=null);sfx('capture');const capturer=[player,...allies].filter(u=>u.alive).sort((x,y)=>dist2(x,a)-dist2(y,a))[0];capturer?.group?.userData.playInteract?.();toast(a.name.toUpperCase()+' CLAIMED')}if(a.progress<=-1&&a.owner!==2){a.owner=2;allTroops.forEach(u=>u.targetAnchor=null);sfx('capture');const capturer=enemies.filter(u=>u.alive).sort((x,y)=>dist2(x,a)-dist2(y,a))[0];capturer?.group?.userData.playInteract?.();toast(a.name.toUpperCase()+' LOST')}}const col=a.owner===1?0x60d9ed:a.owner===2?0xef786e:0x9e946f;a.core.material.color.setHex(col);a.beam.material.color.setHex(col);a.beam.material.opacity=a.owner===0?.055:.15}
 scores.blue=anchors.filter(a=>a.owner===1).length;scores.red=anchors.filter(a=>a.owner===2).length;
