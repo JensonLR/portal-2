@@ -384,13 +384,13 @@ jobs:
             if (dodgeAction !== 'Dodge_Left') throw new Error('Directional blink did not select the left dodge clip: ' + dodgeAction);
 
             // Aim-locked movement must select the correct directional clips rather than forward-walking sideways.
-            await desktop.evaluate(() => { window.__RIFTWAR_TEST__.resetPlayer(); window.__RIFTWAR_TEST__.setAim(true); window.__RIFTWAR_TEST__.setMoveInput(-1, 0); });
+            await desktop.evaluate(() => { window.__RIFTWAR_TEST__.resetPlayer(); window.__RIFTWAR_TEST__.positionPlayerInClearTestLane(); window.__RIFTWAR_TEST__.setAim(true); window.__RIFTWAR_TEST__.setMoveInput(-1, 0); });
             await desktop.waitForTimeout(450);
             const strafeA = await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshot());
-            await desktop.evaluate(() => { window.__RIFTWAR_TEST__.resetPlayer(); window.__RIFTWAR_TEST__.setAim(true); window.__RIFTWAR_TEST__.setMoveInput(1, 0); });
+            await desktop.evaluate(() => { window.__RIFTWAR_TEST__.resetPlayer(); window.__RIFTWAR_TEST__.positionPlayerInClearTestLane(); window.__RIFTWAR_TEST__.setAim(true); window.__RIFTWAR_TEST__.setMoveInput(1, 0); });
             await desktop.waitForTimeout(450);
             const strafeB = await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshot());
-            await desktop.evaluate(() => { window.__RIFTWAR_TEST__.resetPlayer(); window.__RIFTWAR_TEST__.setAim(true); window.__RIFTWAR_TEST__.setMoveInput(0, 1); });
+            await desktop.evaluate(() => { window.__RIFTWAR_TEST__.resetPlayer(); window.__RIFTWAR_TEST__.positionPlayerInClearTestLane(); window.__RIFTWAR_TEST__.setAim(true); window.__RIFTWAR_TEST__.setMoveInput(0, 1); });
             await desktop.waitForTimeout(450);
             const backwards = await desktop.evaluate(() => window.__RIFTWAR_TEST__.snapshot());
             if (!['strafe-left', 'strafe-right'].includes(strafeA.moveMode) ||
