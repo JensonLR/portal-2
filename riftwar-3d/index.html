@@ -500,7 +500,7 @@ function installFactionModel(group,asset){
   const blend=clamp(a.moveBlend,0,1),magnitude=Math.hypot(localX,localZ),nx=magnitude>.001?localX/magnitude:0,nz=magnitude>.001?localZ/magnitude:1;
   const speed=Number.isFinite(worldSpeed)?Math.max(0,worldSpeed):blend*5.8;
   const height=group.userData.gaitHeight||2.75;
-  const calibratedRate=(action,strideFactor,min=.55,max=3.6)=>{
+  const calibratedRate=(action,strideFactor,min=.55,max=4.2)=>{
    if(!action)return 1;
    const duration=Math.max(.1,action.getClip()?.duration||1);
    const cycleDistance=Math.max(.5,height*strideFactor);
@@ -519,9 +519,9 @@ function installFactionModel(group,asset){
    for(const action of [a.walk,a.run,a.back,a.strafeLeft,a.strafeRight])if(action)action.setEffectiveWeight(action===directional?blend:0);
    directional.setEffectiveTimeScale(calibratedRate(directional,mode==='backward'?.66:.72));
   }else{
-   const runBlend=a.run?THREE.MathUtils.smoothstep(blend,.72,.95):0,walkWeight=a.run?blend*(1-runBlend):blend;
+   const runBlend=a.run?THREE.MathUtils.smoothstep(blend,.3,.72):0,walkWeight=a.run?blend*(1-runBlend):blend;
    if(a.walk){a.walk.setEffectiveWeight(walkWeight);a.walk.setEffectiveTimeScale(calibratedRate(a.walk,.48))}
-   if(a.run){a.run.setEffectiveWeight(blend*runBlend);a.run.setEffectiveTimeScale(calibratedRate(a.run,.78))}
+   if(a.run){a.run.setEffectiveWeight(blend*runBlend);a.run.setEffectiveTimeScale(calibratedRate(a.run,.72))}
    for(const action of [a.back,a.strafeLeft,a.strafeRight])action?.setEffectiveWeight(0);
   }
  };
