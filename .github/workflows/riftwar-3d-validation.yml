@@ -96,6 +96,7 @@ jobs:
               const display = await page.locator('#mobile').evaluate(el => getComputedStyle(el).display);
               if (display === 'none') throw new Error('Mobile controls are hidden at mobile width');
               if (!(await page.locator('#pauseButton').isVisible())) throw new Error('Mobile pause control is not visible');
+              if (!(await page.locator('#sprintTouch').isVisible())) throw new Error('Mobile sprint control is not visible');
               const missionBounds = await page.locator('.mission').boundingBox();
               if (!missionBounds || missionBounds.x < 0 || missionBounds.x + missionBounds.width > 390) {
                 throw new Error('Mobile objective HUD overflows the viewport: ' + JSON.stringify(missionBounds));
@@ -121,6 +122,15 @@ jobs:
               await page.locator('#castTouch').click();
               if (await page.locator('#interactTouch').isHidden()) throw new Error('Mobile contextual interaction button is unavailable');
               await page.locator('#interactTouch').click();
+              await page.evaluate(() => window.__RIFTWAR_TEST__.setMoveInput(0, -1));
+              await page.locator('#sprintTouch').click();
+              await page.waitForTimeout(250);
+              const mobileSprint = await page.evaluate(() => window.__RIFTWAR_TEST__.state());
+              if (!mobileSprint.player.sprinting || mobileSprint.player.stamina >= 100) {
+                throw new Error('Mobile sprint toggle did not accelerate movement and consume stamina: ' + JSON.stringify(mobileSprint.player));
+              }
+              await page.locator('#sprintTouch').click();
+              await page.evaluate(() => window.__RIFTWAR_TEST__.setMoveInput(0, 0));
             }
             await page.waitForTimeout(mobile ? 900 : 900);
           }
@@ -174,7 +184,19 @@ jobs:
             shellState = await desktop.evaluate(() => window.__RIFTWAR_TEST__.state());
             if (!shellState.paused) throw new Error('Escape keyboard event did not pause the battle: ' + JSON.stringify(shellState));
             await desktop.locator('#resumeButton').click();
-            console.log('RIFTWAR pause, keyboard controls, persistence and field-guide checks passed.');
+            await desktop.evaluate(() => window.__RIFTWAR_TEST__.setMoveInput(0, -1));
+            await desktop.keyboard.down('Control');
+            await desktop.waitForTimeout(250);
+            const desktopSprint = await desktop.evaluate(() => window.__RIFTWAR_TEST__.state());
+            if (!desktopSprint.player.sprinting || desktopSprint.player.stamina >= 100) {
+              throw new Error('Desktop Control sprint did not accelerate movement and consume stamina: ' + JSON.stringify(desktopSprint.player));
+            }
+            await desktop.keyboard.up('Control');
+            await desktop.evaluate(() => window.__RIFTWAR_TEST__.setMoveInput(0, 0));
+            if (!desktopSprint.graphics.shadows || !desktopSprint.graphics.bloom) {
+              throw new Error('Desktop cinematic lighting pipeline did not enable shadows and bloom: ' + JSON.stringify(desktopSprint.graphics));
+            }
+            console.log('RIFTWAR pause, keyboard controls, sprint, graphics, persistence and field-guide checks passed.');
 
             const debugReady = await desktop.evaluate(() => !!window.__RIFTWAR_TEST__);
             if (!debugReady) throw new Error('Locomotion test hooks did not initialise');
@@ -182,7 +204,7 @@ jobs:
             if (collision.distance + 0.001 < collision.minimum) throw new Error('Actor collision resolver allowed overlap with ' + collision.type + ': ' + JSON.stringify(collision));
             const projectileBlocker = await desktop.evaluate(() => window.__RIFTWAR_TEST__.projectileCollisionProbe());
             if (!['tree', 'rock'].includes(projectileBlocker)) throw new Error('Projectile scenery collision did not detect an obstacle: ' + projectileBlocker);
-            for (const selector of ['#matchTimer', '#castStatus', '#pulseStatus', '#blinkStatus', '#wardStatus', '#anchorOwner0', '#anchorOwner1', '#anchorOwner2']) {
+            for (const selector of ['#matchTimer', '#castStatus', '#pulseStatus', '#blinkStatus', '#wardStatus', '#stamina', '#staminaText', '#anchorOwner0', '#anchorOwner1', '#anchorOwner2']) {
               if (await desktop.locator(selector).count() !== 1) throw new Error('Missing battle HUD element: ' + selector);
             }
             await desktop.locator('#pauseButton').click();
