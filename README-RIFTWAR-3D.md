@@ -23,7 +23,7 @@ A free, browser-first 3D fantasy warfare game prototype. The active direction is
 - Arc-bolt casting, rift pulse, blink and Aegis ward
 - Responsive sprint movement with a regenerating Vigour resource, keyboard hold on desktop and touch toggle on mobile
 - Short combat hit-stop and escalating kill-chain Aether rewards
-- Cinematic desktop bloom, real-time character shadows and quality-aware rendering
+- Cinematic desktop bloom, a real-time player shadow, soft contact shadows beneath all actors and quality-aware rendering
 - Two linked, view-rendered rift gates with actor and projectile traversal, contextual E-to-transit and anchor/Sanctum interactions
 - Procedural combat audio, footstep audio, hit flash and camera impact feedback
 - Desktop keyboard/mouse and mobile touch controls
@@ -65,6 +65,6 @@ The character models are from KayKit Character Pack: Adventures 1.0 and KayKit C
 
 ## Current status
 
-The project is now beyond its original animation-only proof of concept, but it is not yet a finished release. The current build includes a complete pause/field-guide/settings shell, four difficulty presets, ability and siege HUD feedback, three-anchor capture tracking, contextual rift/anchor/Sanctum actions, match results and a persistent local career record. The character system uses full humanoid rigs with role-specific animation selection, directional locomotion, spell/attack layering, dodge and hit/death reactions, contact shadows and world-space foot-plant regression checks. The latest feel pass adds a stamina-gated sprint, camera response, impact hit-stop, escalating kill-chain rewards, real-time character shadows and desktop magical bloom.
+The project is now beyond its original animation-only proof of concept, but it is not yet a finished release. The current build includes a complete pause/field-guide/settings shell, four difficulty presets, ability and siege HUD feedback, three-anchor capture tracking, contextual rift/anchor/Sanctum actions, match results and a persistent local career record. The character system uses full humanoid rigs with role-specific animation selection, directional locomotion, spell/attack layering, dodge and hit/death reactions, contact shadows and world-space foot-plant regression checks. The latest feel pass adds a stamina-gated sprint, camera response, impact hit-stop, escalating kill-chain rewards, a real-time player shadow and soft contact shadows beneath all actors and desktop magical bloom.
 
 Release work remains on contextual rift/objective interactions, stronger squad behaviour, collision/navigation, portal edge cases, full-match balance, original music and ambience, loading/error states, accessibility, real-device testing and production deployment verification. The release checklist records each gate and must be updated as work is completed.
