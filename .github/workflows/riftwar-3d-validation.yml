@@ -452,7 +452,7 @@ jobs:
               throw new Error('Anchor attunement did not advance capture or spend reserve: ' + JSON.stringify(anchorInteraction));
             }
             const portalInteraction = await desktop.evaluate(() => window.__RIFTWAR_TEST__.interactAtPortalForTest());
-            if (portalInteraction.rifts !== 1 || Math.abs(portalInteraction.x - 35) > 0.01 || portalInteraction.mana >= 100) {
+            if (portalInteraction.rifts !== 1 || Math.abs(portalInteraction.x - 31) > 0.01 || Math.abs(portalInteraction.z + 4) > 0.01 || portalInteraction.mana >= 100) {
               throw new Error('Rift interaction did not perform paired-gate transit: ' + JSON.stringify(portalInteraction));
             }
             const heartInteraction = await desktop.evaluate(() => window.__RIFTWAR_TEST__.interactAtEnemyHeartForTest());
