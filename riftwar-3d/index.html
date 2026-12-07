@@ -443,8 +443,8 @@ function installFactionModel(group,asset){
   for(const leg of plantedLegs){
    let footWorld=leg.foot.getWorldPosition(new THREE.Vector3());
    const verticalSpeed=leg.lastY===null?Infinity:(footWorld.y-leg.lastY)/dt;
-   if(leg.lock&&footWorld.y>.38)leg.lock=null;
-   if(!leg.lock&&footWorld.y<.235&&Math.abs(verticalSpeed)<.85)leg.lock=footWorld.clone();
+   if(leg.lock&&footWorld.y>.72)leg.lock=null;
+   if(!leg.lock&&footWorld.y<.55&&Math.abs(verticalSpeed)<1.6)leg.lock=footWorld.clone();
    leg.lastY=footWorld.y;if(!leg.lock)continue;
    const hipWorld=leg.hip.getWorldPosition(new THREE.Vector3()),kneeWorld=leg.knee.getWorldPosition(new THREE.Vector3());
    footWorld=leg.foot.getWorldPosition(new THREE.Vector3());
