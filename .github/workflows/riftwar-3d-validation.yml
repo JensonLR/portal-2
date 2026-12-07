@@ -380,7 +380,7 @@ jobs:
             if (!['strafe-left', 'strafe-right'].includes(strafeA.moveMode) ||
                 !['strafe-left', 'strafe-right'].includes(strafeB.moveMode) ||
                 strafeA.moveMode === strafeB.moveMode || backwards.moveMode !== 'backward') {
-              throw new Error('Aim-locked directional locomotion selected the wrong animation modes: ' + JSON.stringify({ strafeA: strafeA.moveMode, strafeB: strafeB.moveMode, backwards: backwards.moveMode }));
+              throw new Error('Aim-locked directional locomotion selected the wrong animation modes: ' + JSON.stringify({ strafeA, strafeB, backwards }));
             }
             await desktop.evaluate(() => window.__RIFTWAR_TEST__.resetPlayer());
 
