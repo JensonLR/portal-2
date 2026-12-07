@@ -369,7 +369,7 @@ jobs:
               throw new Error('Rigged GLB locomotion did not animate the lower-body bones');
             }
             if (assetFootIndices.length < 2 || !assetPlantedFoot) {
-              throw new Error('Rigged GLB foot planting test detected floor sliding: ' + JSON.stringify({ footNames: assetStart.footBoneNames, feet: assetEnd.feet, assetPlantedFoot }));
+              throw new Error('Rigged GLB foot planting test detected floor sliding: ' + JSON.stringify({ footNames: assetStart.footBoneNames, feet: assetEnd.feet, assetPlantedFoot, footPlanting: assetEnd.footPlanting, samples: assetGaitSamples.map(sample => ({ x: sample.x, z: sample.z, feet: sample.feet.slice(0, 2), footPlanting: sample.footPlanting })) }));
             }
 
             const mageActions = await desktop.evaluate(() => window.__RIFTWAR_TEST__.playMageActions());
