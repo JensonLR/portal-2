@@ -60,7 +60,7 @@ jobs:
           cd /tmp/riftwar-smoke
           npm init -y
           npm install --no-audit --no-fund playwright
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
 
       - name: Serve the game
         run: |
