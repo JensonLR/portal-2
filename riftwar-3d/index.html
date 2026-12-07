@@ -426,8 +426,45 @@ function installFactionModel(group,asset){
  // mixer tick; rotations and translations remain fully animated.
  const bindScales=[];model.traverse(o=>bindScales.push({object:o,scale:o.scale.clone()}));
  group.userData.restoreRigScales=()=>{for(const item of bindScales){const v=item.object.scale;if(Math.abs(v.x-item.scale.x)>.015||Math.abs(v.y-item.scale.y)>.015||Math.abs(v.z-item.scale.z)>.015)v.copy(item.scale)}};
- const plantedLegs=['l','r'].map(side=>({
-  hip:findBone(new RegExp('^upperleg'+side+'
+ const findBoneExact=name=>{let found=null;model.traverse(o=>{if(!found&&o.isBone&&o.name.toLowerCase()===name)found=o});return found};
+ const plantedLegs=['l','r'].map(side=>({hip:findBoneExact('upperleg'+side),knee:findBoneExact('lowerleg'+side),foot:findBoneExact('foot'+side),lock:null,lastY:null})).filter(leg=>leg.hip&&leg.knee&&leg.foot);
+ const applyWorldRotation=(bone,from,to)=>{
+  if(!bone||!bone.parent||from.lengthSq()<1e-8||to.lengthSq()<1e-8)return;
+  const worldDelta=new THREE.Quaternion().setFromUnitVectors(from.clone().normalize(),to.clone().normalize());
+  const parentWorld=bone.parent.getWorldQuaternion(new THREE.Quaternion());
+  const localDelta=parentWorld.clone().invert().multiply(worldDelta).multiply(parentWorld);
+  bone.quaternion.premultiply(localDelta);bone.updateMatrixWorld(true);
+ };
+ group.userData.clearFootPlanting=()=>{for(const leg of plantedLegs){leg.lock=null;leg.lastY=null}};
+ group.userData.applyFootPlanting=(delta,worldSpeed)=>{
+  const dt=Math.max(.001,delta||1/60),speed=Math.max(0,Number(worldSpeed)||0);
+  if(speed<.35){group.userData.clearFootPlanting();return}
+  model.updateMatrixWorld(true);
+  for(const leg of plantedLegs){
+   let footWorld=leg.foot.getWorldPosition(new THREE.Vector3());
+   const verticalSpeed=leg.lastY===null?Infinity:(footWorld.y-leg.lastY)/dt;
+   if(leg.lock&&footWorld.y>.38)leg.lock=null;
+   if(!leg.lock&&footWorld.y<.235&&Math.abs(verticalSpeed)<.85)leg.lock=footWorld.clone();
+   leg.lastY=footWorld.y;if(!leg.lock)continue;
+   const hipWorld=leg.hip.getWorldPosition(new THREE.Vector3()),kneeWorld=leg.knee.getWorldPosition(new THREE.Vector3());
+   footWorld=leg.foot.getWorldPosition(new THREE.Vector3());
+   const upperLength=hipWorld.distanceTo(kneeWorld),lowerLength=kneeWorld.distanceTo(footWorld);
+   if(upperLength<.05||lowerLength<.05)continue;
+   const toTarget=leg.lock.clone().sub(hipWorld),rawDistance=toTarget.length();if(rawDistance<1e-5)continue;
+   const minReach=Math.abs(upperLength-lowerLength)+.015,maxReach=upperLength+lowerLength-.015;
+   const distance=THREE.MathUtils.clamp(rawDistance,minReach,maxReach),direction=toTarget.normalize();
+   const currentKnee=kneeWorld.clone().sub(hipWorld),bend=currentKnee.clone().addScaledVector(direction,-currentKnee.dot(direction));
+   if(bend.lengthSq()<1e-5){bend.set(1,0,0);bend.addScaledVector(direction,-bend.dot(direction))}bend.normalize();
+   const along=(upperLength*upperLength-lowerLength*lowerLength+distance*distance)/(2*distance);
+   const height=Math.sqrt(Math.max(.001,upperLength*upperLength-along*along));
+   const desiredKnee=hipWorld.clone().addScaledVector(direction,along).addScaledVector(bend,height);
+   applyWorldRotation(leg.hip,kneeWorld.clone().sub(hipWorld),desiredKnee.clone().sub(hipWorld));
+   model.updateMatrixWorld(true);
+   const movedKnee=leg.knee.getWorldPosition(new THREE.Vector3()),movedFoot=leg.foot.getWorldPosition(new THREE.Vector3());
+   applyWorldRotation(leg.knee,movedFoot.clone().sub(movedKnee),leg.lock.clone().sub(movedKnee));
+   model.updateMatrixWorld(true);
+  }
+ };
  const mixer=new THREE.AnimationMixer(model),clips=Array.isArray(asset.animations)?asset.animations:[];
  const clipName=clip=>(clip.name||'').toLowerCase().replace(/[^a-z0-9]+/g,'_');
  const findClip=pattern=>clips.find(c=>pattern.test(clipName(c)))||null;
